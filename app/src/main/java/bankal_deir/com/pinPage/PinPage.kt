@@ -18,9 +18,14 @@ import androidx.core.view.WindowInsetsControllerCompat
 import bankal_deir.com.Login.LoginPage
 import bankal_deir.com.onboarding.MainActivity
 import bankal_deir.com.home.MainPage
+import bankal_deir.com.R
+import bankal_deir.com.common.AskSheet
 import bankal_deir.com.databinding.ActivityPinPageBinding
+import bankal_deir.com.security.FingerprintUnlock
 import com.google.android.material.button.MaterialButton
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
 
 class PinPage : AppCompatActivity() {
     private lateinit var binding: ActivityPinPageBinding
@@ -37,6 +42,7 @@ class PinPage : AppCompatActivity() {
     private var failedAttempts = 0
     private var lockoutStartTime = 0L
     private var verifying = false
+    private var fingerprintPrompted = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,6 +65,7 @@ class PinPage : AppCompatActivity() {
         }
 
         binding.btnSignOut.setOnClickListener {
+            FingerprintUnlock.disable(this)
             FirebaseAuth.getInstance().signOut()
             val intent = Intent(this, LoginPage::class.java)
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -77,11 +84,13 @@ class PinPage : AppCompatActivity() {
             binding.btn0
         )
 
-        (buttons + binding.btnDelete).forEach { PinFeedback.attachKeyPress(it) }
+        (buttons + binding.btnDelete + binding.btnFingerprint).forEach { PinFeedback.attachKeyPress(it) }
 
         failedAttempts = prefs.getInt("failedAttempts", 0)
         lockoutStartTime = prefs.getLong("lockoutStartTime", 0L)
         checkLockout()
+
+        binding.btnFingerprint.setOnClickListener { askForFingerprint() }
 
         buttons.forEach { button ->
             button.setOnClickListener {
@@ -110,10 +119,7 @@ class PinPage : AppCompatActivity() {
         viewModel.pinStatus.observe(this) { success ->
             if (success) {
                 resetLockout()
-                PinFeedback.acceptDots(circles) {
-                    startActivity(Intent(this@PinPage, MainPage::class.java))
-                    finish()
-                }
+                PinFeedback.acceptDots(circles) { offerFingerprintThenOpen() }
             } else {
                 failedAttempts++
                 saveFailedAttempts()
@@ -135,9 +141,72 @@ class PinPage : AppCompatActivity() {
         viewModel.errorMessage.observe(this) { message ->
             if (message.isNotEmpty()) {
                 verifying = false
+                pinBuilder.clear()
+                pinEdit.setText("")
+                circles.forEach { PinFeedback.resetDot(it) }
                 showMessage(message)
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val enabled = FingerprintUnlock.isEnabled(this, userId) && !isLockedOut()
+        binding.btnFingerprint.visibility = if (enabled) View.VISIBLE else View.INVISIBLE
+        // Ask once by itself; after a cancel the key on the keypad brings it back.
+        if (enabled && !fingerprintPrompted) {
+            fingerprintPrompted = true
+            binding.main.postDelayed({
+                if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) askForFingerprint()
+            }, 350)
+        }
+    }
+
+    private fun askForFingerprint() {
+        // Wrong-PIN lockout also blocks the fingerprint: it must not be a way around it.
+        if (verifying || isLockedOut()) return
+        FingerprintUnlock.unlock(
+            this, userId,
+            onFailed = { message ->
+                if (!FingerprintUnlock.isEnabled(this, userId)) {
+                    binding.btnFingerprint.visibility = View.INVISIBLE
+                }
+                if (message != null) showMessage(message)
+            }
+        ) {
+            verifying = true
+            resetLockout()
+            circles.forEach { PinFeedback.fillDot(it) }
+            PinFeedback.acceptDots(circles) { openHome() }
+        }
+    }
+
+    private fun offerFingerprintThenOpen() {
+        if (isFinishing || !FingerprintUnlock.shouldOffer(this, userId)) {
+            openHome()
+            return
+        }
+        FingerprintUnlock.markOffered(this, userId)
+        AskSheet.show(
+            this, R.drawable.ic_fingerprint,
+            title = "Skip the PIN next time?",
+            body = "Unlock with your fingerprint. Your PIN keeps working, and you can turn this off in Profile.",
+            yes = "Use fingerprint",
+            no = "Not now",
+            onNo = { openHome() }
+        ) {
+            FingerprintUnlock.enable(this, userId) { _, message ->
+                if (message != null) Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                openHome()
+            }
+        }
+    }
+
+    private fun openHome() {
+        if (isFinishing) return
+        startActivity(Intent(this, MainPage::class.java))
+        overridePendingTransition(R.anim.unlock_in, R.anim.unlock_out)
+        finish()
     }
 
     /** The 4th digit submits on its own — no OK key to hunt for. */
@@ -162,8 +231,16 @@ class PinPage : AppCompatActivity() {
         if (user == null) {
             redirectToLogin()
         } else {
-            user.getIdToken(true).addOnCompleteListener { task ->
-                if (!task.isSuccessful) redirectToLogin()
+            // Only a login the server has ended sends the user away. Being offline is not that: the
+            // welcome page would bounce straight back here, over and over, killing the fingerprint
+            // prompt each time.
+            user.getIdToken(true).addOnFailureListener { problem ->
+                val ended = problem is FirebaseAuthInvalidUserException ||
+                    problem is FirebaseAuthInvalidCredentialsException
+                if (ended && !isFinishing) {
+                    mAuth.signOut()
+                    redirectToLogin()
+                }
             }
         }
     }
@@ -201,6 +278,7 @@ class PinPage : AppCompatActivity() {
     }
 
     private fun disableInput() {
+        binding.btnFingerprint.visibility = View.INVISIBLE
         buttons.forEach { it.isEnabled = false }
         binding.btnDelete.isEnabled = false
         val remaining = lockoutDurationMillis - (System.currentTimeMillis() - lockoutStartTime)
@@ -221,7 +299,12 @@ class PinPage : AppCompatActivity() {
     }
 
     private fun checkLockout() {
-        if (isLockedOut()) disableInput() else enableInput()
+        if (isLockedOut()) {
+            disableInput()
+            showMessage("Too many attempts. Try again later.")
+        } else {
+            enableInput()
+        }
     }
 
     private fun hideSystemBars() {

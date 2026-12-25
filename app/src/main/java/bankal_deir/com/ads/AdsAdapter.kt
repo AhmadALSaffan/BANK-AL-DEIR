@@ -21,6 +21,8 @@ class AdsAdapter(private val items: List<AdItem>) :
         holder.subtitle.text = ad.subtitle
         holder.subtitle.visibility = if (ad.subtitle.isBlank()) View.GONE else View.VISIBLE
 
+        // The scrim only exists to keep the title legible over a photo.
+        holder.scrim.visibility = if (ad.imageUrl.isNotBlank()) View.VISIBLE else View.GONE
         if (ad.imageUrl.isNotBlank()) {
             holder.image.visibility = View.VISIBLE
             Glide.with(holder.itemView).load(ad.imageUrl).into(holder.image)
@@ -34,6 +36,7 @@ class AdsAdapter(private val items: List<AdItem>) :
 
     class VH(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val image: ImageView = itemView.findViewById(R.id.adImage)
+        val scrim: View = itemView.findViewById(R.id.adScrim)
         val title: TextView = itemView.findViewById(R.id.adTitle)
         val subtitle: TextView = itemView.findViewById(R.id.adSubtitle)
     }

@@ -10,6 +10,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import bankal_deir.com.common.Motion
 import bankal_deir.com.home.MainPage
 import bankal_deir.com.R
 import bankal_deir.com.databinding.ActivityCreatePinCodeBinding
@@ -25,6 +26,9 @@ class createPinCode : AppCompatActivity() {
     private lateinit var buttons: List<MaterialButton>
     private val pinBuilder = StringBuilder()
     private var saving = false
+
+    /** Typed twice, so a slip of the finger can't lock someone out of their account. */
+    private var firstPin = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,10 +66,7 @@ class createPinCode : AppCompatActivity() {
                     binding.pinEdit.setText(pinBuilder)
                     PinFeedback.fillDot(circles[pinBuilder.length - 1])
                 }
-                if (pinBuilder.length == 4) {
-                    saving = true
-                    viewModel.savePin(userId, pinBuilder.toString())
-                }
+                if (pinBuilder.length == 4) complete()
             }
         }
 
@@ -80,6 +81,7 @@ class createPinCode : AppCompatActivity() {
             if (success) {
                 PinFeedback.acceptDots(circles) {
                     startActivity(Intent(this@createPinCode, MainPage::class.java))
+                    overridePendingTransition(bankal_deir.com.R.anim.unlock_in, bankal_deir.com.R.anim.unlock_out)
                     finish()
                 }
             }
@@ -95,6 +97,45 @@ class createPinCode : AppCompatActivity() {
                 showMessage(message)
             }
         }
+    }
+
+    private fun complete() {
+        val typed = pinBuilder.toString()
+        when (firstPin) {
+            "" -> {
+                saving = true
+                firstPin = typed
+                // Let the last dot land before the row empties.
+                binding.pinCircles.postDelayed({
+                    ask("Type it again", "Just to be sure.")
+                    circles.forEach { PinFeedback.clearDot(it) }
+                    clear()
+                }, 260)
+            }
+            typed -> {
+                saving = true
+                viewModel.savePin(userId, typed)
+            }
+            else -> {
+                saving = true
+                firstPin = ""
+                PinFeedback.rejectDots(circles) { clear() }
+                ask("Choose a PIN", "You'll use it to open the app.")
+                showMessage("Those didn't match. Start again.")
+            }
+        }
+    }
+
+    private fun ask(title: String, subtitle: String) {
+        binding.tvTitle.text = title
+        binding.tvSubtitle.text = subtitle
+        Motion.rise(binding.tvTitle, distanceDp = 6f)
+    }
+
+    private fun clear() {
+        pinBuilder.clear()
+        binding.pinEdit.setText("")
+        saving = false
     }
 
     private fun showMessage(text: String) {

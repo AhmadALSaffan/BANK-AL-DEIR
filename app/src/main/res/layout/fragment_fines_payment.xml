@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -10,65 +11,135 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layoutAnimation="@anim/fatora_layout_anim"
-            android:orientation="vertical"
-            android:paddingHorizontal="24dp"
-            android:paddingTop="28dp"
-            android:paddingBottom="16dp">
-
+            android:paddingHorizontal="20dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="20dp"
+            android:orientation="vertical">
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="University fines"
-                android:textAppearance="?attr/textAppearanceHeadlineSmall"
-                android:textColor="?attr/colorOnSurface" />
-
-            <TextView style="@style/FatoraFieldLabel" android:text="University" />
-
-            <TextView
-                android:id="@+id/universityNameTextView"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="—"
+                android:layout_marginBottom="14dp"
+                android:accessibilityHeading="true"
+                android:text="University fine"
+                android:textAlignment="viewStart"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="17sp"
+                android:textSize="26sp"
                 android:textStyle="bold" />
 
-            <TextView style="@style/FatoraFieldLabel" android:text="Student number" />
+            <LinearLayout
+                android:id="@+id/amountPlaque"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/enamel_plaque_oxblood"
+                android:gravity="center_horizontal"
+                android:paddingHorizontal="20dp"
+                android:paddingTop="20dp"
+                android:paddingBottom="18dp"
+                android:orientation="vertical">
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:layoutDirection="ltr"
+                    android:orientation="horizontal">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:text="$"
+                        android:textColor="@color/enamel_brass_light"
+                        android:textSize="34sp"
+                        android:textStyle="bold" />
+                    <EditText
+                        android:id="@+id/amountEditText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@null"
+                        android:contentDescription="Amount to pay"
+                        android:hint="0"
+                        android:imeOptions="actionDone"
+                        android:importantForAutofill="no"
+                        android:inputType="numberDecimal"
+                        android:maxLines="1"
+                        android:minWidth="36dp"
+                        android:minHeight="72dp"
+                        android:textColor="@color/porcelain_bright"
+                        android:textColorHint="#80F1E7D2"
+                        android:textCursorDrawable="@drawable/cursor_brass"
+                        android:textDirection="ltr"
+                        android:textSize="56sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                style="@style/FormHeading"
+                android:layout_marginTop="28dp"
+                android:text="University" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
+                android:background="@drawable/card_type_bg"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="12dp"
+                android:orientation="horizontal">
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginEnd="12dp"
+                    android:src="@drawable/ic_university"
+                    app:tint="?attr/colorPrimary"
+                    android:contentDescription="@null" />
+                <TextView
+                    android:id="@+id/universityNameTextView"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textAlignment="viewStart"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="17sp" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/FormHeading"
+                android:layout_marginTop="28dp"
+                android:text="Student number" />
 
             <EditText
                 android:id="@+id/studentNumberEditText"
                 style="@style/FatoraInput"
                 android:drawableStart="@drawable/ic_student"
-                android:hint="Enter your student number"
+                android:hint="Student number"
+                android:importantForAutofill="no"
                 android:inputType="number" />
-
-            <TextView style="@style/FatoraFieldLabel" android:text="Amount" />
-
-            <EditText
-                android:id="@+id/amountEditText"
-                style="@style/FatoraInput"
-                android:drawableStart="@drawable/ic_money"
-                android:hint="Fine amount"
-                android:inputType="numberDecimal" />
-
         </LinearLayout>
     </ScrollView>
+
+    <TextView
+        android:id="@+id/formMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginBottom="8dp"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:textColor="?attr/colorError"
+        android:textSize="15sp"
+        android:visibility="gone" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/continueButton"
         style="@style/Widget.BankALDeir.Button"
         android:layout_width="match_parent"
         android:layout_height="58dp"
-        android:layout_marginHorizontal="24dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginBottom="20dp"
-        android:text="Continue to payment"
-        app:cornerRadius="14dp" />
-
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginBottom="18dp"
+        android:text="Continue" />
 </LinearLayout>

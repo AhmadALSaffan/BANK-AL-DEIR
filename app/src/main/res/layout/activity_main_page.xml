@@ -40,18 +40,6 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- Home promo cards (Realtime DB `homeCards` node). Hidden until loaded. -->
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/adsList"
-                android:layout_width="match_parent"
-                android:layout_height="164dp"
-                android:layout_marginTop="24dp"
-                android:clipToPadding="false"
-                android:paddingStart="20dp"
-                android:paddingEnd="8dp"
-                android:visibility="gone"
-                tools:listitem="@layout/ad_card_item" />
-
             <!-- Nameplate: the bank's enamel plaque. Oxblood field, brass legend,
                  porcelain engraved balance. -->
             <LinearLayout
@@ -122,12 +110,12 @@
                                 android:textColor="@color/porcelain_bright"
                                 android:visibility="gone" />
 
-                            <ProgressBar
+                            <bankal_deir.com.common.SkeletonView
                                 android:id="@+id/progressBarName"
-                                style="?android:attr/progressBarStyleSmall"
-                                android:layout_width="18dp"
-                                android:layout_height="18dp"
-                                android:indeterminateTint="@color/enamel_brass_light" />
+                                android:layout_width="96dp"
+                                android:layout_height="20dp"
+                                android:layout_marginVertical="4dp"
+                                android:background="@drawable/skeleton_on_enamel" />
                         </FrameLayout>
                     </LinearLayout>
 
@@ -170,6 +158,7 @@
 
                     <TextView
                         android:id="@+id/balance"
+                        android:textDirection="ltr"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.01"
@@ -179,12 +168,12 @@
                         android:textStyle="bold"
                         android:visibility="gone" />
 
-                    <ProgressBar
+                    <bankal_deir.com.common.SkeletonView
                         android:id="@+id/progressBarBalance"
-                        style="?android:attr/progressBarStyleSmall"
-                        android:layout_width="26dp"
-                        android:layout_height="26dp"
-                        android:indeterminateTint="@color/enamel_brass_light" />
+                        android:layout_width="172dp"
+                        android:layout_height="34dp"
+                        android:layout_marginVertical="5dp"
+                        android:background="@drawable/skeleton_on_enamel" />
                 </FrameLayout>
 
                 <!-- Hairline + account row (like an embossed card footer) -->
@@ -219,6 +208,7 @@
 
                         <TextView
                             android:id="@+id/txtHeaderAccount"
+                            android:textDirection="ltr"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
@@ -241,176 +231,168 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Primary actions -->
+            <!-- Money actions: three enamel tiles, one colour each -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="24dp"
-                android:layout_marginTop="28dp"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginTop="12dp"
+                android:baselineAligned="false"
                 android:orientation="horizontal">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnSend"
-                    style="@style/Widget.BankALDeir.Button"
-                    android:layout_width="0dp"
-                    android:layout_height="62dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:text="Send"
-                    android:textSize="17sp"
-                    app:cornerRadius="14dp"
-                    app:icon="@drawable/ic_send_transfer"
-                    app:iconGravity="textStart"
-                    app:iconSize="24dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnRecive"
-                    style="@style/Widget.BankALDeir.Button.Tonal"
-                    android:layout_width="0dp"
-                    android:layout_height="62dp"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    android:text="Receive"
-                    android:textSize="17sp"
-                    app:cornerRadius="14dp"
-                    app:icon="@drawable/ic_receive_income"
-                    app:iconGravity="textStart"
-                    app:iconSize="24dp" />
-            </LinearLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnPayPal"
-                style="@style/Widget.BankALDeir.Button.Outlined"
-                android:layout_width="match_parent"
-                android:layout_height="62dp"
-                android:layout_marginHorizontal="24dp"
-                android:layout_marginTop="12dp"
-                android:text="Add money"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="17sp"
-                app:cornerRadius="14dp"
-                app:icon="@drawable/google_pay"
-                app:iconGravity="textStart"
-                app:iconSize="24dp"
-                app:iconTint="@null" />
-
-            <com.google.android.material.divider.MaterialDivider
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="24dp"
-                android:layout_marginTop="28dp" />
-
-            <!-- Shortcuts -->
-            <LinearLayout
-                android:id="@+id/quickActionsCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="24dp"
-                android:layout_marginTop="24dp"
-                android:orientation="horizontal"
-                android:weightSum="5">
-
                 <LinearLayout
-                    android:id="@+id/myCards"
-                    style="@style/HomeShortcut">
+                    android:id="@+id/btnSend"
+                    style="@style/HomeTile"
+                    android:background="@drawable/tile_oxblood">
 
                     <ImageView
-                        style="@style/HomeShortcutIcon"
-                        android:src="@drawable/card48" />
+                        style="@style/HomeTileIcon"
+                        android:src="@drawable/ic_send_transfer"
+                        app:tint="@color/porcelain_bright" />
 
                     <TextView
-                        style="@style/HomeShortcutLabel"
-                        android:text="Cards" />
+                        style="@style/HomeTileLabel"
+                        android:text="Send"
+                        android:textColor="@color/porcelain_bright" />
                 </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btnRecive"
+                    style="@style/HomeTile"
+                    android:layout_marginHorizontal="10dp"
+                    android:background="@drawable/tile_petrol">
+
+                    <ImageView
+                        style="@style/HomeTileIcon"
+                        android:src="@drawable/ic_receive_income"
+                        app:tint="@color/porcelain_bright" />
+
+                    <TextView
+                        style="@style/HomeTileLabel"
+                        android:text="Receive"
+                        android:textColor="@color/porcelain_bright" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btnPayPal"
+                    style="@style/HomeTile"
+                    android:background="@drawable/tile_brass">
+
+                    <ImageView
+                        style="@style/HomeTileIcon"
+                        android:src="@drawable/ic_add"
+                        app:tint="@color/enamel_ink" />
+
+                    <TextView
+                        android:id="@+id/addMoneyLabel"
+                        style="@style/HomeTileLabel"
+                        android:text="Add money"
+                        android:textColor="@color/enamel_ink" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Only what the bottom bar doesn't already offer -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginTop="10dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
 
                 <LinearLayout
                     android:id="@+id/payWithQrCode"
-                    style="@style/HomeShortcut">
+                    style="@style/HomeWideTile">
 
                     <ImageView
-                        style="@style/HomeShortcutIcon"
-                        android:src="@drawable/scan64" />
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/scan64"
+                        app:tint="?attr/colorPrimary" />
 
                     <TextView
-                        style="@style/HomeShortcutLabel"
-                        android:text="Scan" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/payWithFatora"
-                    style="@style/HomeShortcut">
-
-                    <ImageView
-                        style="@style/HomeShortcutIcon"
-                        android:src="@drawable/fatora" />
-
-                    <TextView
-                        style="@style/HomeShortcutLabel"
-                        android:text="Bills" />
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:text="Scan to pay"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/quick_history"
-                    style="@style/HomeShortcut">
+                    style="@style/HomeWideTile"
+                    android:layout_marginStart="10dp">
 
                     <ImageView
-                        style="@style/HomeShortcutIcon"
-                        android:src="@drawable/historyclock" />
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/historyclock"
+                        app:tint="?attr/colorPrimary" />
 
                     <TextView
-                        style="@style/HomeShortcutLabel"
-                        android:text="History" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/quick_profile"
-                    style="@style/HomeShortcut">
-
-                    <ImageView
-                        style="@style/HomeShortcutIcon"
-                        android:src="@drawable/profile" />
-
-                    <TextView
-                        style="@style/HomeShortcutLabel"
-                        android:text="Profile" />
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:text="History"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Promotional banner, loaded from Firebase. Source art is 1376x767, so the
-                 frame is locked to 16:9 and the image fills it edge to edge, uncropped. -->
-            <androidx.constraintlayout.widget.ConstraintLayout
+            <!-- Banner: swipeable messages over one drawing of the bridge -->
+            <FrameLayout
+                android:id="@+id/bannerCard"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="24dp"
+                android:layout_height="224dp"
+                android:layout_marginHorizontal="20dp"
                 android:layout_marginTop="28dp">
 
-                <com.google.android.material.imageview.ShapeableImageView
-                    android:id="@+id/bannerImg"
-                    android:layout_width="0dp"
-                    android:layout_height="0dp"
-                    android:scaleType="centerCrop"
-                    android:visibility="gone"
-                    app:layout_constraintDimensionRatio="H,16:9"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:shapeAppearanceOverlay="@style/Roundcard" />
+                <bankal_deir.com.common.BridgeSceneView
+                    android:id="@+id/bannerScene"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    app:sceneFar="@color/porcelain_dim"
+                    app:sceneField="@color/porcelain_bright"
+                    app:sceneHorizon="0.84"
+                    app:sceneLine="@color/enamel_oxblood"
+                    app:sceneRipple="@color/enamel_petrol_light"
+                    app:sceneSun="@color/enamel_brass_light"
+                    app:sceneWater="@color/enamel_petrol" />
 
-                <ProgressBar
-                    android:id="@+id/progressBarBanner"
-                    style="?android:attr/progressBarStyleSmall"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
-                    android:layout_marginVertical="70dp"
-                    android:indeterminateTint="?attr/colorOnSurfaceVariant"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
+                <androidx.viewpager2.widget.ViewPager2
+                    android:id="@+id/bannerPager"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
 
-            </androidx.constraintlayout.widget.ConstraintLayout>
+                <bankal_deir.com.cards.CardPagerDots
+                    android:id="@+id/bannerDots"
+                    android:layout_width="64dp"
+                    android:layout_height="12dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="22dp"
+                    android:layout_marginEnd="16dp"
+                    app:dotActive="@color/enamel_oxblood"
+                    app:dotRest="@color/md_theme_outlineVariant" />
+            </FrameLayout>
 
-            <!-- This month -->
+            <!-- Home promo cards (Realtime DB `homeCards` node). Hidden until loaded. -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/adsList"
+                android:layout_width="match_parent"
+                android:layout_height="164dp"
+                android:layout_marginTop="24dp"
+                android:clipToPadding="false"
+                android:paddingStart="20dp"
+                android:paddingEnd="8dp"
+                android:visibility="gone"
+                tools:listitem="@layout/ad_card_item" />
+
+            <!-- This month: money in against money out, on one bar -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -424,15 +406,16 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="This month"
-                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    android:textAlignment="viewStart"
+                    android:textAppearance="?attr/textAppearanceTitleLarge"
                     android:textColor="?attr/colorOnSurface" />
 
-                <ProgressBar
-                    android:id="@+id/analyticsProgressBar"
-                    style="?android:attr/progressBarStyleSmall"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:indeterminateTint="?attr/colorOnSurfaceVariant" />
+                <TextView
+                    android:id="@+id/tvTotalTransactions"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
 
             <LinearLayout
@@ -440,90 +423,81 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="24dp"
                 android:layout_marginTop="16dp"
-                android:orientation="horizontal">
+                android:orientation="vertical">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="12dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Received"
-                        android:textAppearance="?attr/textAppearanceLabelMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
+                        android:layout_weight="1"
+                        android:gravity="start"
+                        android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/tvIncome"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="$0.00"
-                        android:textAppearance="?attr/textAppearanceTitleLarge"
-                        android:textColor="?attr/colorOnSurface" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Received"
+                            android:textAppearance="?attr/textAppearanceLabelLarge"
+                            android:textColor="?attr/colorOnSurfaceVariant" />
 
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
-                        android:id="@+id/incomeProgressBar"
-                        android:layout_width="match_parent"
+                        <TextView
+                            android:id="@+id/tvIncome"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="$0.00"
+                            android:textColor="@color/signal_green"
+                            android:textDirection="ltr"
+                            android:textSize="24sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:max="100"
-                        android:progress="0"
-                        app:indicatorColor="?attr/colorPrimary"
-                        app:trackColor="?attr/colorSurfaceContainerHigh"
-                        app:trackCornerRadius="2dp"
-                        app:trackThickness="4dp" />
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Spent"
+                            android:textAppearance="?attr/textAppearanceLabelLarge"
+                            android:textColor="?attr/colorOnSurfaceVariant" />
+
+                        <TextView
+                            android:id="@+id/tvExpenses"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="$0.00"
+                            android:textColor="@color/signal_orange"
+                            android:textDirection="ltr"
+                            android:textSize="24sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
 
-                <LinearLayout
-                    android:layout_width="0dp"
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/flowBar"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Spent"
-                        android:textAppearance="?attr/textAppearanceLabelMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
-
-                    <TextView
-                        android:id="@+id/tvExpenses"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="$0.00"
-                        android:textAppearance="?attr/textAppearanceTitleLarge"
-                        android:textColor="?attr/colorOnSurface" />
-
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
-                        android:id="@+id/expenseProgressBar"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:max="100"
-                        android:progress="0"
-                        app:indicatorColor="?attr/colorTertiary"
-                        app:trackColor="?attr/colorSurfaceContainerHigh"
-                        app:trackCornerRadius="2dp"
-                        app:trackThickness="4dp" />
-                </LinearLayout>
+                    android:layout_marginTop="14dp"
+                    android:importantForAccessibility="no"
+                    android:max="1000"
+                    android:progress="0"
+                    app:indicatorColor="@color/signal_green"
+                    app:trackColor="?attr/colorSurfaceContainerHigh"
+                    app:trackCornerRadius="5dp"
+                    app:trackStopIndicatorSize="0dp"
+                    app:trackThickness="10dp" />
             </LinearLayout>
-
-            <TextView
-                android:id="@+id/tvTotalTransactions"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="24dp"
-                android:layout_marginTop="14dp"
-                android:text=""
-                android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="?attr/colorOnSurfaceVariant" />
 
             <com.google.android.material.divider.MaterialDivider
                 android:layout_width="match_parent"
@@ -532,25 +506,59 @@
                 android:layout_marginTop="28dp" />
 
             <!-- Recent activity -->
-            <TextView
-                android:id="@+id/historyLabel"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="24dp"
-                android:layout_marginTop="24dp"
-                android:text="Recent activity"
-                android:textAppearance="?attr/textAppearanceTitleMedium"
-                android:textColor="?attr/colorOnSurface" />
+                android:layout_marginTop="16dp"
+                android:layout_marginEnd="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <ProgressBar
+                <TextView
+                    android:id="@+id/historyLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Recent activity"
+                    android:textAlignment="viewStart"
+                    android:textAppearance="?attr/textAppearanceTitleLarge"
+                    android:textColor="?attr/colorOnSurface" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/seeAllHistory"
+                    style="@style/Widget.BankALDeir.Button.Plain"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:text="See all" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/progressBartran"
-                style="?android:attr/progressBarStyleSmall"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="24dp"
-                android:layout_marginBottom="24dp"
-                android:indeterminateTint="?attr/colorOnSurfaceVariant" />
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="24dp"
+                android:layout_marginTop="16dp"
+                android:orientation="vertical">
+
+                <bankal_deir.com.common.SkeletonView
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/skeleton_plate" />
+
+                <bankal_deir.com.common.SkeletonView
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/skeleton_plate" />
+
+                <bankal_deir.com.common.SkeletonView
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/skeleton_plate" />
+            </LinearLayout>
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/userList"
@@ -558,6 +566,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:clipToPadding="false"
+                android:layoutAnimation="@anim/fatora_layout_anim"
+                android:nestedScrollingEnabled="false"
                 android:visibility="gone"
                 tools:listitem="@layout/trasnaction_item" />
 

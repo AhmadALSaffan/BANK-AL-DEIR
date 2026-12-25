@@ -1,64 +1,56 @@
 package bankal_deir.com.onboarding
-import bankal_deir.com.R
 
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
-import android.view.animation.DecelerateInterpolator
+import android.widget.FrameLayout
 import android.widget.ImageView
-import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
+import bankal_deir.com.cards.showArt
+import bankal_deir.com.databinding.ItemOnboardingBinding
+import com.bumptech.glide.Glide
 
+/** Each page puts one thing in front of the bridge that all three share. */
 class ViewPagerAdapter(private val items: List<OnboardingItem>) :
-    RecyclerView.Adapter<ViewPagerAdapter.ViewPagerViewHolder>() {
+    RecyclerView.Adapter<ViewPagerAdapter.Page>() {
 
-    inner class ViewPagerViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        private val image: ImageView = view.findViewById(R.id.ivOnboarding)
-        private val title: TextView = view.findViewById(R.id.tvTitle)
-        private val description: TextView = view.findViewById(R.id.tvDescription)
-
-        fun bind(item: OnboardingItem) {
-            image.setImageResource(item.image)
-            title.text = item.title
-            description.text = item.description
-        }
-
-        /** Hero settles first, then the copy rises under it. */
-        fun playEnterAnimation() {
-            enter(image, delay = 0, rise = 20f, withScale = true)
-            enter(title, delay = 90, rise = 16f)
-            enter(description, delay = 150, rise = 16f)
-        }
-
-        private fun enter(view: View, delay: Long, rise: Float, withScale: Boolean = false) {
-            val density = view.resources.displayMetrics.density
-            view.animate().cancel()
-            view.alpha = 0f
-            view.translationY = rise * density
-            if (withScale) {
-                view.scaleX = 0.96f
-                view.scaleY = 0.96f
-            }
-            view.animate()
-                .alpha(1f)
-                .translationY(0f)
-                .apply { if (withScale) scaleX(1f).scaleY(1f) }
-                .setStartDelay(delay)
-                .setDuration(420)
-                .setInterpolator(DecelerateInterpolator(1.5f))
-                .start()
-        }
-    }
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewPagerViewHolder {
-        val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_onboarding, parent, false)
-        return ViewPagerViewHolder(view)
-    }
-
-    override fun onBindViewHolder(holder: ViewPagerViewHolder, position: Int) {
-        holder.bind(items[position])
-    }
+    class Page(val view: ItemOnboardingBinding) : RecyclerView.ViewHolder(view.root)
 
     override fun getItemCount() = items.size
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+        Page(ItemOnboardingBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+
+    override fun onBindViewHolder(holder: Page, position: Int): Unit = with(holder.view) {
+        val item = items[position]
+        val dp = root.resources.displayMetrics.density
+        tvTitle.text = item.title
+        tvDescription.text = item.description
+        if (item.plaque == 0) {
+            // A real card, held at a slight angle.
+            size(ivOnboarding, (250 * dp).toInt(), (156 * dp).toInt())
+            ivOnboarding.background = null
+            ivOnboarding.setPadding(0, 0, 0, 0)
+            ivOnboarding.clearColorFilter()
+            ivOnboarding.scaleType = ImageView.ScaleType.FIT_XY
+            ivOnboarding.rotation = -7f
+            ivOnboarding.showArt(item.image)
+        } else {
+            size(ivOnboarding, (148 * dp).toInt(), (148 * dp).toInt())
+            ivOnboarding.setBackgroundResource(item.plaque)
+            val pad = (36 * dp).toInt()
+            ivOnboarding.setPadding(pad, pad, pad, pad)
+            ivOnboarding.rotation = 0f
+            Glide.with(ivOnboarding).clear(ivOnboarding)
+            ivOnboarding.setImageResource(item.image)
+            ivOnboarding.setColorFilter(ContextCompat.getColor(root.context, item.ink))
+        }
+    }
+
+    private fun size(view: ImageView, width: Int, height: Int) {
+        view.layoutParams = (view.layoutParams as FrameLayout.LayoutParams).also {
+            it.width = width
+            it.height = height
+        }
+    }
 }

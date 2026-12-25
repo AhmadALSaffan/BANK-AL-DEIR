@@ -24,6 +24,7 @@ class SplashActivity : AppCompatActivity() {
         binding.lottieSplash.addAnimatorListener(object : Animator.AnimatorListener {
             override fun onAnimationEnd(animation: Animator) {
                 startActivity(Intent(this@SplashActivity, MainActivity::class.java))
+                overridePendingTransition(R.anim.unlock_in, R.anim.unlock_out)
                 finish()
             }
 

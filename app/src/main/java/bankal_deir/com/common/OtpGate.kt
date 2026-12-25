@@ -1,26 +1,18 @@
 package bankal_deir.com.common
 import bankal_deir.com.R
+import bankal_deir.com.databinding.SheetOtpBinding
+import androidx.core.widget.doAfterTextChanged
 
 import android.Manifest
 import android.app.Activity
-import android.app.Dialog
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.pm.PackageManager
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Build
-import android.view.View
-import android.view.ViewGroup
-import android.view.Window
-import android.view.animation.DecelerateInterpolator
-import android.widget.Button
-import android.widget.TextView
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.google.android.material.textfield.TextInputEditText
 
 /**
  * Shared 4-digit confirmation step. Sends the code as a notification, then asks the
@@ -41,49 +33,39 @@ object OtpGate {
         var code = randomCode()
         postCode(activity, code)
 
-        val dialog = Dialog(activity)
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        dialog.setContentView(R.layout.dialog_otp)
-        dialog.setCancelable(false)
-        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-        dialog.window?.setLayout(
-            (activity.resources.displayMetrics.widthPixels * 0.92).toInt(),
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        )
+        val view = SheetOtpBinding.inflate(activity.layoutInflater)
+        val sheet = activity.openSheet(view.root, view.codeField)
+        var verified = false
+        view.otpBody.text = "We sent 4 digits to your notifications."
+        view.btnVerifyOtp.text = confirmText
 
-        val edtOtp = dialog.findViewById<TextInputEditText>(R.id.edtOtp)
-        val btnVerify = dialog.findViewById<Button>(R.id.btnVerifyOtp)
-        val btnCancel = dialog.findViewById<Button>(R.id.btnCancelOtp)
-        val txtResend = dialog.findViewById<TextView>(R.id.txtResendOtp)
-        val sheet = dialog.findViewById<View>(R.id.otpSheet)
-
-        btnVerify.text = confirmText
-
-        txtResend.setOnClickListener {
-            code = randomCode()
-            postCode(activity, code)
-            Toast.makeText(activity, "New code sent", Toast.LENGTH_SHORT).show()
-        }
-
-        btnVerify.setOnClickListener {
-            if (edtOtp.text.toString() == code) {
-                NotificationManagerCompat.from(activity).cancel(NOTIF_ID)
-                dialog.dismiss()
-                onVerified()
-            } else {
-                edtOtp.error = "Incorrect code"
-                shake(sheet)
+        fun check() {
+            when (view.codeField.text.toString()) {
+                code -> {
+                    verified = true
+                    sheet.dismiss()
+                }
+                "" -> view.otpError.say("Type the 4 digits first.", view.codeField)
+                else -> {
+                    view.otpError.say("That isn't the code.", view.codeField)
+                    view.codeField.text = null
+                }
             }
         }
-
-        btnCancel.setOnClickListener {
-            NotificationManagerCompat.from(activity).cancel(NOTIF_ID)
-            dialog.dismiss()
-            onCancelled()
+        view.codeField.doAfterTextChanged { if (!it.isNullOrEmpty()) view.otpError.say(null) }
+        view.btnVerifyOtp.setOnClickListener { check() }
+        view.btnResendOtp.setOnClickListener {
+            code = randomCode()
+            postCode(activity, code)
+            view.codeField.text = null
+            view.otpBody.text = "A new code is in your notifications."
+            Motion.rise(view.otpBody, distanceDp = 6f)
         }
-
-        dialog.setOnShowListener { animateIn(sheet) }
-        dialog.show()
+        view.btnCancelOtp.setOnClickListener { sheet.dismiss() }
+        sheet.setOnDismissListener {
+            NotificationManagerCompat.from(activity).cancel(NOTIF_ID)
+            if (verified) onVerified() else onCancelled()
+        }
     }
 
     private fun randomCode() = (1000..9999).random().toString()
@@ -98,8 +80,8 @@ object OtpGate {
         val notif = NotificationCompat.Builder(activity, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_lock)
             .setColor(0xFF7A1B2E.toInt()) // enamel oxblood accent
-            .setContentTitle("Bank Al-Deir · verification code")
-            .setContentText("Your code is $code — do not share it with anyone.")
+            .setContentTitle("Bank Al-Deir code")
+            .setContentText("Your code is $code. Do not share it with anyone.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .build()
@@ -126,21 +108,5 @@ object OtpGate {
         ) {
             activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 991)
         }
-    }
-
-    private fun animateIn(sheet: View?) {
-        sheet ?: return
-        val density = sheet.resources.displayMetrics.density
-        sheet.translationY = 60f * density
-        sheet.alpha = 0f
-        sheet.animate().translationY(0f).alpha(1f).setDuration(260)
-            .setInterpolator(DecelerateInterpolator(1.6f)).start()
-    }
-
-    private fun shake(view: View?) {
-        view ?: return
-        android.animation.ObjectAnimator.ofFloat(
-            view, View.TRANSLATION_X, 0f, -16f, 16f, -10f, 10f, 0f
-        ).apply { duration = 400; start() }
     }
 }

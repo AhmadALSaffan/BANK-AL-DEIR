@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -10,142 +11,208 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layoutAnimation="@anim/fatora_layout_anim"
-            android:orientation="vertical"
-            android:paddingHorizontal="24dp"
-            android:paddingTop="28dp"
-            android:paddingBottom="16dp">
+            android:paddingHorizontal="20dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="20dp"
+            android:orientation="vertical">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
+                android:accessibilityHeading="true"
+                android:text="Electricity bill"
+                android:textAlignment="viewStart"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/amountPlaque"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/enamel_plaque_oxblood"
+                android:gravity="center_horizontal"
+                android:paddingHorizontal="20dp"
+                android:paddingTop="20dp"
+                android:paddingBottom="18dp"
+                android:orientation="vertical">
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:layoutDirection="ltr"
+                    android:orientation="horizontal">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:text="$"
+                        android:textColor="@color/enamel_brass_light"
+                        android:textSize="34sp"
+                        android:textStyle="bold" />
+                    <EditText
+                        android:id="@+id/amountEditText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@null"
+                        android:contentDescription="Amount to pay"
+                        android:hint="0"
+                        android:imeOptions="actionDone"
+                        android:importantForAutofill="no"
+                        android:inputType="numberDecimal"
+                        android:maxLines="1"
+                        android:minWidth="36dp"
+                        android:minHeight="72dp"
+                        android:textColor="@color/porcelain_bright"
+                        android:textColorHint="#80F1E7D2"
+                        android:textCursorDrawable="@drawable/cursor_brass"
+                        android:textDirection="ltr"
+                        android:textSize="56sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Electricity"
-                android:textAppearance="?attr/textAppearanceHeadlineSmall"
-                android:textColor="?attr/colorOnSurface" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:layout_marginBottom="24dp"
-                android:text="Select your provider, then enter the bill."
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant" />
-
-            <TextView style="@style/FatoraFieldLabel" android:text="Provider" />
+                style="@style/FormHeading"
+                android:layout_marginTop="28dp"
+                android:text="Company" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:baselineAligned="false"
                 android:orientation="horizontal">
-
-                <LinearLayout
+                <FrameLayout
                     android:id="@+id/cardGreenEnergy"
-                    style="@style/FatoraSelectCard"
-                    android:layout_marginEnd="6dp">
-
+                    android:layout_width="0dp"
+                    android:layout_height="124dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/select_tile"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:stateListAnimator="@animator/button_press">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:gravity="center"
+                        android:paddingHorizontal="6dp"
+                        android:orientation="vertical">
+                        <com.google.android.material.imageview.ShapeableImageView
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:contentDescription="@null"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/green_energy"
+                            app:shapeAppearanceOverlay="@style/RoundSqaure" />
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:gravity="center"
+                            android:maxLines="2"
+                            android:text="Green Energy"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="15sp" />
+                    </LinearLayout>
                     <ImageView
                         android:id="@+id/greenEnergyCheckIcon"
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:layout_gravity="end"
+                        android:layout_gravity="top|end"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginEnd="8dp"
                         android:src="@drawable/ic_check_circle"
                         android:visibility="invisible"
-                        app:tint="?attr/colorPrimary" />
-
-                    <com.google.android.material.imageview.ShapeableImageView
-                        android:layout_width="72dp"
-                        android:layout_height="72dp"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/green_energy"
-                        app:shapeAppearanceOverlay="@style/RoundSqaure" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:gravity="center"
-                        android:text="Green Energy"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <LinearLayout
+                        app:tint="?attr/colorPrimary"
+                        android:contentDescription="@null" />
+                </FrameLayout>
+                <FrameLayout
                     android:id="@+id/cardMinistryElectricity"
-                    style="@style/FatoraSelectCard"
-                    android:layout_marginStart="6dp">
-
+                    android:layout_width="0dp"
+                    android:layout_height="124dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/select_tile"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:stateListAnimator="@animator/button_press"
+                    android:layout_marginStart="8dp">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:gravity="center"
+                        android:paddingHorizontal="6dp"
+                        android:orientation="vertical">
+                        <com.google.android.material.imageview.ShapeableImageView
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:contentDescription="@null"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ministry_of_electricity"
+                            app:shapeAppearanceOverlay="@style/RoundSqaure" />
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:gravity="center"
+                            android:maxLines="2"
+                            android:text="Ministry of Electricity"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="15sp" />
+                    </LinearLayout>
                     <ImageView
                         android:id="@+id/ministryCheckIcon"
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:layout_gravity="end"
+                        android:layout_gravity="top|end"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginEnd="8dp"
                         android:src="@drawable/ic_check_circle"
                         android:visibility="invisible"
-                        app:tint="?attr/colorPrimary" />
-
-                    <com.google.android.material.imageview.ShapeableImageView
-                        android:layout_width="72dp"
-                        android:layout_height="72dp"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/ministry_of_electricity"
-                        app:shapeAppearanceOverlay="@style/RoundSqaure" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:gravity="center"
-                        android:text="Ministry of Electricity"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                        app:tint="?attr/colorPrimary"
+                        android:contentDescription="@null" />
+                </FrameLayout>
             </LinearLayout>
 
-            <TextView style="@style/FatoraFieldLabel" android:text="Bill number" />
+            <TextView
+                style="@style/FormHeading"
+                android:layout_marginTop="28dp"
+                android:text="Bill number" />
 
             <EditText
                 android:id="@+id/billNumberEditText"
                 style="@style/FatoraInput"
                 android:drawableStart="@drawable/ic_receipt"
-                android:hint="9-digit bill number"
+                android:hint="9 digits, printed on the bill"
+                android:importantForAutofill="no"
                 android:inputType="number"
                 android:maxLength="9" />
-
-            <TextView style="@style/FatoraFieldLabel" android:text="Amount" />
-
-            <EditText
-                android:id="@+id/amountEditText"
-                style="@style/FatoraInput"
-                android:drawableStart="@drawable/ic_money"
-                android:hint="Bill amount"
-                android:inputType="numberDecimal" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:text="The bill number is the 9-digit code printed on your electricity bill."
-                android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="?attr/colorOnSurfaceVariant" />
-
         </LinearLayout>
     </ScrollView>
+
+    <TextView
+        android:id="@+id/formMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginBottom="8dp"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:textColor="?attr/colorError"
+        android:textSize="15sp"
+        android:visibility="gone" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/continueButton"
         style="@style/Widget.BankALDeir.Button"
         android:layout_width="match_parent"
         android:layout_height="58dp"
-        android:layout_marginHorizontal="24dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginBottom="20dp"
-        android:text="Continue to payment"
-        app:cornerRadius="14dp" />
-
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginBottom="18dp"
+        android:text="Continue" />
 </LinearLayout>

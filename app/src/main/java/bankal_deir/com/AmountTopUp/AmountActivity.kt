@@ -1,278 +1,222 @@
 package bankal_deir.com.AmountTopUp
 
 import android.app.Dialog
-import android.content.Context
-import android.content.Intent
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.view.Window
-import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.work.*
-import bankal_deir.com.home.MainPage
+import androidx.core.widget.doAfterTextChanged
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.Data
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import bankal_deir.com.Fatora.Data.PaymentTransaction
+import bankal_deir.com.R
+import bankal_deir.com.ShowTransaction.ShowTransaction
+import bankal_deir.com.common.Motion
+import bankal_deir.com.common.acceptMoneyOnly
+import bankal_deir.com.common.focusFrom
+import bankal_deir.com.common.money
+import bankal_deir.com.common.padForBarsAndKeyboard
+import bankal_deir.com.common.say
+import bankal_deir.com.common.setChosen
 import bankal_deir.com.databinding.ActivityAmountBinding
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.database.*
-import com.braintreepayments.api.*
-import com.google.android.gms.wallet.button.ButtonConstants
-import com.google.android.gms.wallet.button.ButtonOptions
+import com.braintreepayments.api.BraintreeClient
+import com.braintreepayments.api.ClientTokenCallback
+import com.braintreepayments.api.ClientTokenProvider
+import com.braintreepayments.api.GooglePayClient
+import com.braintreepayments.api.GooglePayListener
+import com.braintreepayments.api.GooglePayRequest
+import com.braintreepayments.api.PaymentMethodNonce
+import com.braintreepayments.api.UserCanceledException
 import com.google.android.gms.wallet.TransactionInfo
 import com.google.android.gms.wallet.WalletConstants
-import java.util.concurrent.TimeUnit
-import bankal_deir.com.R
+import com.google.android.gms.wallet.button.ButtonConstants
+import com.google.android.gms.wallet.button.ButtonOptions
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.FirebaseDatabase
+import org.json.JSONArray
+import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 
+/**
+ * Adds money with Google Pay. The page opens straight away and asks the payment server for
+ * permission in the background; if the server is down it says so before anyone types a card.
+ */
 class AmountActivity : AppCompatActivity(), GooglePayListener {
     private lateinit var binding: ActivityAmountBinding
-    private var userId: String = ""
-    private var walletId: String = ""
-    private lateinit var braintreeClient: BraintreeClient
-    private lateinit var googlePayClient: GooglePayClient
-    private var pendingAmount: Double = 0.0
-    private lateinit var progressDialog: Dialog
-    private lateinit var databaseReference: DatabaseReference
-    private lateinit var mAuth: FirebaseAuth
+    private lateinit var googlePay: GooglePayClient
+    private lateinit var progress: Dialog
+    private val uid = FirebaseAuth.getInstance().uid.orEmpty()
+    private var walletId = ""
+    private var balance: Double? = null
+    private var pendingAmount = 0.0
+
+    @Volatile
+    private var token: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         binding = ActivityAmountBinding.inflate(layoutInflater)
         hideSystemBars()
         setContentView(binding.root)
+        padForBarsAndKeyboard(binding.root)
+        // Google Pay can outlive this screen; what was being paid must survive with it.
+        pendingAmount = savedInstanceState?.getDouble(PENDING) ?: 0.0
 
-        userId = FirebaseAuth.getInstance().currentUser?.uid ?: ""
-
-        mAuth = FirebaseAuth.getInstance()
-
-        val rawToken = intent.getStringExtra("braintree_token")
-            ?: "sandbox_qzp3nw4q_mshysrbxdfskrz9v"
-
-        // Strip explicit :443 port from all URLs inside the client token.
-        // We do this via raw string replace (not JSONObject) to avoid JSONObject.toString()
-        // escaping '/' as '\/' and corrupting the JWT authorizationFingerprint.
-        val braintreeToken = if (!rawToken.startsWith("sandbox_")) {
-            try {
-                val decoded = String(android.util.Base64.decode(rawToken, android.util.Base64.DEFAULT))
-                if (decoded.contains(":443")) {
-                    val fixed = android.util.Base64.encodeToString(
-                        decoded.replace(":443", "").toByteArray(Charsets.UTF_8),
-                        android.util.Base64.NO_WRAP
-                    )
-                    Log.d("BraintreeSetup", "Stripped :443 from token (raw)")
-                    fixed
-                } else {
-                    Log.d("BraintreeSetup", "No :443 found in token")
-                    rawToken
-                }
-            } catch (e: Exception) {
-                Log.e("BraintreeSetup", "Token patch failed: ${e.message}")
-                rawToken
-            }
-        } else {
-            rawToken
+        progress = Dialog(this).apply {
+            requestWindowFeature(Window.FEATURE_NO_TITLE)
+            setCancelable(false)
+            setContentView(R.layout.progress)
+            window?.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
         }
 
-        // Config is pre-cached by MainPage before this Activity starts.
-        // Call setupBraintree synchronously here (onCreate = pre-RESUMED) so that
-        // PayPalClient/GooglePayClient can safely register their ActivityResult launchers.
-        setupProgressDialog()
-        setupBraintree(braintreeToken)
-
-        val prefs = getSharedPreferences("PaymentPrefs", Context.MODE_PRIVATE)
-        pendingAmount = prefs.getFloat("pending_amount", 0f).toDouble()
-        walletId = prefs.getString("wallet_id", "") ?: ""
-
-        if (walletId.isEmpty()) loadUserWallet()
-
-        setupGooglePayButton()
+        setUpAmount()
+        drawGooglePayButton()
+        // Must exist before the screen resumes: it registers for Google Pay's answer.
+        val client = BraintreeClient(applicationContext, object : ClientTokenProvider {
+            override fun getClientToken(callback: ClientTokenCallback) {
+                token?.let { return callback.onSuccess(it) }
+                Thread {
+                    runCatching { PaymentService.clientToken(applicationContext) }
+                        .onSuccess { token = it; callback.onSuccess(it) }
+                        .onFailure { callback.onFailure(Exception(it)) }
+                }.start()
+            }
+        })
+        googlePay = GooglePayClient(this, client)
+        googlePay.setListener(this)
 
         binding.btnBack.setOnClickListener { finish() }
-
-        mapOf(
-            binding.chip10 to "10",
-            binding.chip25 to "25",
-            binding.chip50 to "50",
-            binding.chip100 to "100"
-        ).forEach { (chip, value) ->
-            chip.setOnClickListener {
-                binding.etAmount.setText(value)
-                binding.etAmount.setSelection(value.length)
-            }
-        }
-
-        binding.btnGooglePay.setOnClickListener {
-            val amount = binding.etAmount.text.toString().toDoubleOrNull()
-            if (amount != null && amount > 0) {
-                pendingAmount = amount
-
-                getSharedPreferences("PaymentPrefs", Context.MODE_PRIVATE).edit().apply {
-                    putFloat("pending_amount", amount.toFloat())
-                    putString("wallet_id", walletId)
-                    apply()
-                }
-
-                binding.btnGooglePay.isEnabled = false
-                showProgressDialog()
-                startGooglePayCheckout(amount)
-            } else {
-                Toast.makeText(this, "Please enter a valid amount", Toast.LENGTH_SHORT).show()
-            }
-        }
+        binding.btnRetry.setOnClickListener { connect() }
+        binding.btnGooglePay.setOnClickListener { pay() }
+        loadWallet()
+        connect()
     }
 
-    // Renders the official Google Pay mark. The allowed payment methods only drive
-    // the button's appearance; the real request is built in startGooglePayCheckout.
-    private fun setupGooglePayButton() {
-        val allowedPaymentMethods = org.json.JSONArray().put(
-            org.json.JSONObject()
-                .put("type", "CARD")
-                .put(
-                    "parameters", org.json.JSONObject()
-                        .put("allowedAuthMethods", org.json.JSONArray(listOf("PAN_ONLY", "CRYPTOGRAM_3DS")))
-                        .put(
-                            "allowedCardNetworks",
-                            org.json.JSONArray(listOf("VISA", "MASTERCARD", "AMEX", "DISCOVER"))
-                        )
-                )
-        ).toString()
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putDouble(PENDING, pendingAmount)
+    }
 
-        binding.btnGooglePay.initialize(
-            ButtonOptions.newBuilder()
-                .setButtonTheme(ButtonConstants.ButtonTheme.LIGHT)
-                .setButtonType(ButtonConstants.ButtonType.PAY)
-                .setCornerRadius((18 * resources.displayMetrics.density).toInt())
-                .setAllowedPaymentMethods(allowedPaymentMethods)
-                .build()
+    override fun onDestroy() {
+        progress.dismiss()
+        super.onDestroy()
+    }
+
+    // ── Amount ───────────────────────────────────────────────────────────────
+
+    private fun setUpAmount() {
+        val pills = mapOf(
+            binding.chip10 to 10, binding.chip25 to 25, binding.chip50 to 50, binding.chip100 to 100
         )
-    }
-    private fun showProgressDialog() {
-        if (!progressDialog.isShowing) {
-            progressDialog.show()
+        binding.etAmount.acceptMoneyOnly()
+        binding.etAmount.focusFrom(binding.amountPlaque, this)
+        binding.etAmount.doAfterTextChanged {
+            binding.amountError.say(null)
+            pills.forEach { (pill, value) -> pill.setChosen(binding.etAmount.money() == value.toDouble()) }
+            showAfter()
         }
-    }
-
-    private fun hideProgressDialog() {
-        if (progressDialog.isShowing) {
-            progressDialog.dismiss()
-        }
-    }
-    private fun setupProgressDialog() {
-        progressDialog = Dialog(this)
-        progressDialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        progressDialog.setCancelable(false)
-        progressDialog.setContentView(R.layout.progress)
-        progressDialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-    }
-    private fun setupBraintree(authorization: String) {
-        braintreeClient = BraintreeClient(applicationContext, authorization)
-        googlePayClient = GooglePayClient(this, braintreeClient)
-        googlePayClient.setListener(this)
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-    }
-
-    // Sends the tokenized payment method to the backend, which creates the actual
-    // Braintree transaction. The wallet is only credited if the charge succeeds.
-    private fun chargeNonce(nonce: String, amount: Double) {
-        showProgressDialog()
-        Thread {
-            val error: String? = try {
-                val url = java.net.URL("https://us-central1-bank-al-deir.cloudfunctions.net/processPayment")
-                val conn = url.openConnection() as javax.net.ssl.HttpsURLConnection
-                conn.requestMethod = "POST"
-                conn.doOutput = true
-                conn.connectTimeout = 15_000
-                conn.readTimeout = 15_000
-                conn.setRequestProperty("Content-Type", "application/json")
-                val body = org.json.JSONObject()
-                    .put("nonce", nonce)
-                    .put("amount", String.format(Locale.US, "%.2f", amount))
-                    .toString()
-                conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                if (conn.responseCode == 200) {
-                    null
-                } else {
-                    val stream = conn.errorStream ?: conn.inputStream
-                    try {
-                        org.json.JSONObject(stream.bufferedReader().readText())
-                            .optString("error", "charge declined")
-                    } catch (e: Exception) {
-                        "charge declined (HTTP ${conn.responseCode})"
-                    }
-                }
-            } catch (e: Exception) {
-                e.message ?: "network error"
+        pills.forEach { (pill, value) ->
+            pill.setOnClickListener {
+                binding.etAmount.setText(value.toString())
+                binding.etAmount.setSelection(binding.etAmount.text.length)
             }
+        }
+        showAfter()
+    }
+
+    private fun showAfter() {
+        val amount = binding.etAmount.money()
+        val now = balance
+        binding.tvAfter.text = when {
+            amount <= 0 -> "How much would you like to add?"
+            now == null -> " "
+            else -> "You'll have ${Motion.money(now + amount)}"
+        }
+    }
+
+    private fun loadWallet() {
+        if (uid.isEmpty()) return
+        val db = FirebaseDatabase.getInstance()
+        db.getReference("users").child(uid).child("walletId").get().addOnSuccessListener { wallet ->
+            walletId = wallet.value?.toString().orEmpty()
+            if (walletId.isEmpty()) return@addOnSuccessListener
+            db.getReference("wallets").child(walletId).child("Balance").get().addOnSuccessListener {
+                val value = it.value?.toString()?.toDoubleOrNull() ?: 0.0
+                balance = value
+                Motion.rollMoney(binding.tvCurrentBalance, value)
+                showAfter()
+            }
+        }
+    }
+
+    // ── Payment server ───────────────────────────────────────────────────────
+
+    /** Asks for a token now, so an outage shows up before the amount is typed, not after. */
+    private fun connect() {
+        binding.payStatus.visibility = View.GONE
+        binding.btnGooglePay.isEnabled = true
+        binding.btnGooglePay.alpha = 1f
+        Thread {
+            val answer = runCatching { PaymentService.clientToken(applicationContext) }
             runOnUiThread {
-                if (error == null) {
-                    creditWallet(amount)
-                } else {
-                    hideProgressDialog()
-                    binding.btnGooglePay.isEnabled = true
-                    Log.e("GooglePay", "Charge failed: $error")
-                    Toast.makeText(this, "Payment failed: $error", Toast.LENGTH_LONG).show()
+                if (isDestroyed) return@runOnUiThread
+                answer.onSuccess { token = it }.onFailure {
+                    Log.e("AddMoney", "Payment server unavailable", it)
+                    unavailable()
                 }
             }
         }.start()
     }
 
-    private fun creditWallet(amount: Double) {
-        val data = Data.Builder()
-            .putDouble("amount", amount)
-            .putString("walletId", walletId)
-            .build()
-
-        val workRequest = OneTimeWorkRequestBuilder<UpdateWalletWorker>()
-            .setInputData(data)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
-            .build()
-
-        WorkManager.getInstance(applicationContext).enqueue(workRequest)
-
-        getSharedPreferences("PaymentPrefs", Context.MODE_PRIVATE).edit().clear().apply()
-        hideProgressDialog()
-        saveTopUpTransaction(amount)
-        Toast.makeText(this, "Payment successful! Balance updating...", Toast.LENGTH_LONG).show()
-        startActivity(Intent(this, MainPage::class.java))
-        finish()
+    private fun unavailable() {
+        binding.payStatusText.text = "Adding money isn't available right now."
+        Motion.reveal(binding.payStatus)
+        binding.btnGooglePay.isEnabled = false
+        binding.btnGooglePay.alpha = 0.4f
     }
 
-    private fun loadUserWallet() {
-        FirebaseDatabase.getInstance().reference.child("users").child(userId).child("walletId")
-            .addListenerForSingleValueEvent(object : ValueEventListener {
-                override fun onDataChange(snapshot: DataSnapshot) {
-                    walletId = snapshot.getValue(String::class.java) ?: ""
-                    readBalance(walletId)
-                }
-                override fun onCancelled(error: DatabaseError) {}
-            })
+    // Google's own drawing of the button. The payment methods here only affect its looks.
+    private fun drawGooglePayButton() {
+        val methods = JSONArray().put(
+            JSONObject().put("type", "CARD").put(
+                "parameters",
+                JSONObject()
+                    .put("allowedAuthMethods", JSONArray(listOf("PAN_ONLY", "CRYPTOGRAM_3DS")))
+                    .put("allowedCardNetworks", JSONArray(listOf("VISA", "MASTERCARD", "AMEX", "DISCOVER")))
+            )
+        )
+        binding.btnGooglePay.initialize(
+            ButtonOptions.newBuilder()
+                .setButtonTheme(ButtonConstants.ButtonTheme.DARK)
+                .setButtonType(ButtonConstants.ButtonType.PAY)
+                .setCornerRadius((14 * resources.displayMetrics.density).toInt())
+                .setAllowedPaymentMethods(methods.toString())
+                .build()
+        )
     }
 
-    fun readBalance(walletId: String) {
-        if (walletId.isEmpty()) return
-        databaseReference = FirebaseDatabase.getInstance().getReference("wallets")
-        databaseReference.child(walletId).get().addOnSuccessListener {
-            val balance = it.child("Balance").value
-            val balanceDouble = balance?.toString()?.toDoubleOrNull() ?: 0.0
-            binding.tvCurrentBalance.text = "$%,.2f".format(balanceDouble)
-            hideProgressDialog()
-        }
-    }
-
-
-    private fun startGooglePayCheckout(amount: Double) {
-        val request = GooglePayRequest().apply {
+    private fun pay() {
+        val amount = binding.etAmount.money()
+        if (amount <= 0) return binding.amountError.say("Enter an amount to add.", binding.amountPlaque)
+        if (walletId.isEmpty()) return binding.amountError.say("Your account is still loading. Try again in a moment.")
+        pendingAmount = amount
+        busy(true)
+        googlePay.requestPayment(this, GooglePayRequest().apply {
             transactionInfo = TransactionInfo.newBuilder()
                 .setTotalPrice(String.format(Locale.US, "%.2f", amount))
                 .setTotalPriceStatus(WalletConstants.TOTAL_PRICE_STATUS_FINAL)
@@ -281,64 +225,91 @@ class AmountActivity : AppCompatActivity(), GooglePayListener {
             isBillingAddressRequired = true
             googleMerchantName = "BANK AL DEIR"
             environment = "TEST"
-        }
-        googlePayClient.requestPayment(this, request)
+        })
     }
 
     override fun onGooglePaySuccess(paymentMethodNonce: PaymentMethodNonce) {
-        if (walletId.isEmpty()) {
-            val prefs = getSharedPreferences("PaymentPrefs", Context.MODE_PRIVATE)
-            walletId = prefs.getString("wallet_id", "") ?: ""
-        }
-        if (pendingAmount > 0 && walletId.isNotEmpty()) {
-            chargeNonce(paymentMethodNonce.string, pendingAmount)
-        } else {
-            hideProgressDialog()
-            Toast.makeText(this, "Payment session lost, please try again", Toast.LENGTH_SHORT).show()
-        }
+        val amount = pendingAmount
+        if (amount <= 0) return stop("That payment was interrupted. Nothing was taken.")
+        busy(true)
+        Thread {
+            val problem = PaymentService.charge(paymentMethodNonce.string, amount)
+            if (problem == null) credit(amount)
+            runOnUiThread {
+                if (problem == null) return@runOnUiThread finishWithReceipt(amount)
+                Log.e("AddMoney", "Charge failed: $problem")
+                if (!isDestroyed) stop("The payment didn't go through.")
+            }
+        }.start()
     }
 
     override fun onGooglePayFailure(error: Exception) {
-        hideProgressDialog()
-        binding.btnGooglePay.isEnabled = true
-        Log.e("GooglePay", "Error type: ${error.javaClass.simpleName}")
-        Log.e("GooglePay", "Error message: ${error.message}")
-        Log.e("GooglePay", "Stack trace: ", error)
-        Toast.makeText(this, "Google Pay failed: ${error.javaClass.simpleName}: ${error.message}", Toast.LENGTH_LONG).show()
+        if (error is UserCanceledException) return stop(null)
+        Log.e("AddMoney", "Google Pay failed", error)
+        stop("Google Pay couldn't start on this phone.")
     }
 
-    private fun saveTopUpTransaction(amount: Double) {
-        val currentUserId = mAuth.currentUser?.uid
-        if (currentUserId == null) {
-            Toast.makeText(this, "User not logged in", Toast.LENGTH_SHORT).show()
-            return
-        }
-        val databaseRef = FirebaseDatabase.getInstance().reference
-        val dateFormat = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault())
-        val currentDate = dateFormat.format(Date())
+    /**
+     * Only ever called after the charge went through. The wallet is looked up again here
+     * because the screen may have been rebuilt while Google Pay was open.
+     */
+    private fun credit(amount: Double) {
+        FirebaseDatabase.getInstance().getReference("users").child(uid).child("walletId").get()
+            .addOnCompleteListener { lookup ->
+                val found = if (lookup.isSuccessful) lookup.result?.value?.toString() else null
+                WorkManager.getInstance(applicationContext).enqueue(
+                    OneTimeWorkRequestBuilder<UpdateWalletWorker>()
+                        .setInputData(
+                            Data.Builder().putDouble("amount", amount)
+                                .putString("walletId", found ?: walletId).build()
+                        )
+                        .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                        .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
+                        .build()
+                )
+            }
+    }
 
-        val transaction = transactions.createTopUpTransaction(
-            userId = currentUserId,
-            amount = amount,
-            date = currentDate
+    private fun finishWithReceipt(amount: Double) {
+        val date = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(Date())
+        val record = transactions.createTopUpTransaction(uid, amount, date)
+        FirebaseDatabase.getInstance().getReference("history").child(record.transactionNumber).setValue(record)
+        startActivity(
+            ShowTransaction.intent(
+                this,
+                PaymentTransaction(
+                    transactionNumber = record.transactionNumber,
+                    senderUserId = uid,
+                    receiverWalletID = uid,
+                    amount = amount,
+                    date = date,
+                    transactionType = "PLP"
+                ),
+                justPaid = true
+            )
         )
-        databaseRef.child("history")
-            .child(transaction.transactionNumber)
-            .setValue(transaction)
-            .addOnSuccessListener {
-                Toast.makeText(this, "Top-up successful!", Toast.LENGTH_SHORT).show()
-            }
-            .addOnFailureListener { exception ->
-                Toast.makeText(this, "Failed to save transaction: ${exception.message}", Toast.LENGTH_SHORT).show()
-            }
+        finish()
     }
+
+    private fun stop(message: String?) {
+        busy(false)
+        binding.amountError.say(message)
+    }
+
+    private fun busy(yes: Boolean) {
+        binding.btnGooglePay.isEnabled = !yes
+        if (yes && !isFinishing) progress.show() else progress.dismiss()
+    }
+
     private fun hideSystemBars() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
-        windowInsetsController.apply {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.navigationBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
     }
 
+    private companion object {
+        const val PENDING = "pendingAmount"
+    }
 }

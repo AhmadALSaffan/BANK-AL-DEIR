@@ -1,204 +1,154 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?android:attr/colorBackground"
-    tools:context=".cards">
+    tools:context=".cards.cards">
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:fillViewport="true">
-
+        android:clipToPadding="false"
+        android:paddingBottom="112dp">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
-
-            <!-- Top bar -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="46dp"
                 android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="8dp">
-
-                <ImageView
-                    android:id="@+id/btnBack"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Back"
-                    android:padding="10dp"
-                    app:srcCompat="@drawable/back"
-                    app:tint="?attr/colorOnSurface" />
-
+                android:paddingStart="20dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="12dp"
+                android:orientation="horizontal">
                 <TextView
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
+                    android:accessibilityHeading="true"
                     android:text="Cards"
-                    android:textAppearance="?attr/textAppearanceTitleLarge"
-                    android:textColor="?attr/colorOnSurface" />
-            </LinearLayout>
-
-            <!-- Card carousel -->
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/cards_list"
-                android:layout_width="match_parent"
-                android:layout_height="548dp"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal"
-                android:scrollbars="none"
-                tools:listitem="@layout/card_item" />
-
-            <!-- Page indicators -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:gravity="center"
-                android:orientation="horizontal">
-
-                <View
-                    android:id="@+id/dot1"
-                    android:layout_width="20dp"
-                    android:layout_height="4dp"
-                    android:layout_marginHorizontal="3dp"
-                    android:background="@drawable/onboarding_dot_active" />
-
-                <View
-                    android:id="@+id/dot2"
-                    android:layout_width="8dp"
-                    android:layout_height="4dp"
-                    android:layout_marginHorizontal="3dp"
-                    android:background="@drawable/onboarding_dot" />
-
-                <View
-                    android:id="@+id/dot3"
-                    android:layout_width="8dp"
-                    android:layout_height="4dp"
-                    android:layout_marginHorizontal="3dp"
-                    android:background="@drawable/onboarding_dot" />
-            </LinearLayout>
-
-            <com.google.android.material.divider.MaterialDivider
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="24dp"
-                android:layout_marginTop="24dp" />
-
-            <!-- Balance + card count, stated flatly -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="24dp"
-                android:layout_marginTop="24dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Available balance"
-                        android:textAppearance="?attr/textAppearanceLabelMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
-
-                    <TextView
-                        android:id="@+id/tvAvailableCredit"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="$0.00"
-                        android:textAppearance="?attr/textAppearanceHeadlineMedium"
-                        android:textColor="?attr/colorOnSurface" />
-                </LinearLayout>
-
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
                 <TextView
                     android:id="@+id/tvTotalCards"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="0 Cards"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-            </LinearLayout>
-
-            <!-- Add card -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnCreateCard"
-                style="@style/Widget.BankALDeir.Button"
-                android:layout_width="match_parent"
-                android:layout_height="58dp"
-                android:layout_marginHorizontal="24dp"
-                android:layout_marginTop="28dp"
-                android:text="Add card"
-                app:cornerRadius="14dp"
-                app:icon="@drawable/add_card48"
-                app:iconGravity="textStart" />
-
-            <com.google.android.material.divider.MaterialDivider
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="24dp"
-                android:layout_marginTop="28dp" />
-
-            <!-- Recent usage -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="24dp"
-                android:layout_marginTop="24dp"
-                android:layout_marginBottom="12dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Recent usage"
-                    android:textAppearance="?attr/textAppearanceTitleMedium"
-                    android:textColor="?attr/colorOnSurface" />
-
-                <TextView
-                    android:id="@+id/tvViewAll"
+                    android:layout_marginStart="10dp"
+                    android:paddingTop="6dp"
+                    android:textAlignment="viewStart"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="16sp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCreateCard"
+                    style="@style/Widget.BankALDeir.Button.Plain"
                     android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:text="New card"
+                    app:icon="@drawable/ic_add"
+                    app:iconSize="20dp" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <bankal_deir.com.common.SkeletonView
+                    android:id="@+id/cardsSkeleton"
+                    android:layout_width="match_parent"
+                    android:layout_height="232dp"
+                    android:layout_marginHorizontal="20dp"
+                    android:background="@drawable/skeleton_plate" />
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/cards_list"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:padding="6dp"
-                    android:text="View all"
-                    android:textAppearance="?attr/textAppearanceLabelLarge"
-                    android:textColor="?attr/colorPrimary" />
+                    android:orientation="horizontal"
+                    android:overScrollMode="never"
+                    android:scrollbars="none"
+                    tools:listitem="@layout/card_item" />
+                <LinearLayout
+                    android:id="@+id/noCards"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="20dp"
+                    android:background="@drawable/enamel_plaque_oxblood"
+                    android:paddingHorizontal="22dp"
+                    android:paddingVertical="26dp"
+                    android:visibility="gone"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="No card yet"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/porcelain_bright"
+                        android:textSize="26sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:layout_marginBottom="20dp"
+                        android:text="Pick a design and it's ready to use in seconds."
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/porcelain_bright"
+                        android:textSize="16sp" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnFirstCard"
+                        style="@style/Widget.BankALDeir.Button"
+                        android:layout_width="wrap_content"
+                        android:layout_height="52dp"
+                        android:text="Choose a card"
+                        android:textColor="@color/enamel_ink"
+                        app:backgroundTint="@color/enamel_brass_light" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <bankal_deir.com.cards.CardPagerDots
+                android:id="@+id/cardDots"
+                android:layout_width="match_parent"
+                android:layout_height="12dp"
+                android:layout_marginTop="16dp" />
+
+            <LinearLayout
+                android:id="@+id/recentHeading"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:layout_marginTop="16dp"
+                android:paddingStart="20dp"
+                android:paddingEnd="8dp"
+                android:visibility="gone"
+                android:orientation="horizontal">
+                <TextView
+                    style="@style/FormHeading"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginBottom="0dp"
+                    android:text="Lately" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/tvViewAll"
+                    style="@style/Widget.BankALDeir.Button.Plain"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:text="See all" />
             </LinearLayout>
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/recentUsageList"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="16dp"
                 android:nestedScrollingEnabled="false"
                 tools:listitem="@layout/trasnaction_item" />
-
-            <Space
-                android:layout_width="match_parent"
-                android:layout_height="110dp" />
-
         </LinearLayout>
     </ScrollView>
 
-    <!-- Floating bottom nav (shared) -->
     <include
         layout="@layout/floating_nav"
         android:layout_width="0dp"
@@ -208,5 +158,4 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
-
 </androidx.constraintlayout.widget.ConstraintLayout>

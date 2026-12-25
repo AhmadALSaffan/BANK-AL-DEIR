@@ -132,7 +132,6 @@
             android:name=".scanner.CustomCaptureActivity"
             android:screenOrientation="fullSensor"
             android:stateNotNeeded="true"
-            android:theme="@style/Theme.AppCompat.NoActionBar"
             android:windowSoftInputMode="stateAlwaysHidden" />
 
         <meta-data

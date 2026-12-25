@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/sheet_bg"
+    android:paddingHorizontal="24dp"
+    android:paddingBottom="20dp"
+    android:orientation="vertical">
+
+    <View
+        android:layout_width="42dp"
+        android:layout_height="5dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/sheet_grabber" />
+
+    <TextView
+        android:id="@+id/moreTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="22dp"
+        android:accessibilityHeading="true"
+        android:text=""
+        android:textAlignment="viewStart"
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="26sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/moreNumber"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textAlignment="viewStart"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="16sp" />
+
+    <Space
+        android:layout_width="match_parent"
+        android:layout_height="10dp" />
+
+    <LinearLayout
+        android:id="@+id/optionMain"
+        style="@style/CardOptionRow"
+        android:orientation="horizontal">
+        <ImageView
+            android:id="@+id/optionMainIcon"
+            style="@style/CardOptionIcon"
+            android:src="@drawable/ic_star"
+            app:tint="?attr/colorPrimary"
+            android:contentDescription="@null" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/mainLabel"
+                style="@style/CardOptionTitle"
+                android:layout_width="match_parent"
+                android:text="Make this the main card"
+                android:textAlignment="viewStart"
+                android:textColor="?attr/colorOnSurface" />
+
+            <TextView
+                android:id="@+id/mainSub"
+                style="@style/CardOptionSub"
+                android:layout_width="match_parent"
+                android:text="Your balance will show on it"
+                android:textAlignment="viewStart" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/optionPin"
+        style="@style/CardOptionRow"
+        android:orientation="horizontal">
+        <ImageView
+            android:id="@+id/optionPinIcon"
+            style="@style/CardOptionIcon"
+            android:src="@drawable/ic_key"
+            app:tint="?attr/colorPrimary"
+            android:contentDescription="@null" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/pinLabel"
+                style="@style/CardOptionTitle"
+                android:layout_width="match_parent"
+                android:text="Card PIN"
+                android:textAlignment="viewStart"
+                android:textColor="?attr/colorOnSurface" />
+
+            <TextView
+                style="@style/CardOptionSub"
+                android:layout_width="match_parent"
+                android:text="Four digits for shops and cash machines"
+                android:textAlignment="viewStart" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/optionWallets"
+        style="@style/CardOptionRow"
+        android:orientation="horizontal">
+        <ImageView
+            android:id="@+id/optionWalletsIcon"
+            style="@style/CardOptionIcon"
+            android:src="@drawable/ic_mobile"
+            app:tint="?attr/colorPrimary"
+            android:contentDescription="@null" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                style="@style/CardOptionTitle"
+                android:layout_width="match_parent"
+                android:text="Google Pay and Samsung Pay"
+                android:textAlignment="viewStart"
+                android:textColor="?attr/colorOnSurface" />
+
+            <TextView
+                style="@style/CardOptionSub"
+                android:layout_width="match_parent"
+                android:text="Coming soon"
+                android:textAlignment="viewStart" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/optionDelete"
+        style="@style/CardOptionRow"
+        android:orientation="horizontal">
+        <ImageView
+            android:id="@+id/optionDeleteIcon"
+            style="@style/CardOptionIcon"
+            android:src="@drawable/ic_trash"
+            app:tint="?attr/colorError"
+            android:contentDescription="@null" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                style="@style/CardOptionTitle"
+                android:layout_width="match_parent"
+                android:text="Delete card"
+                android:textAlignment="viewStart"
+                android:textColor="?attr/colorError" />
+
+            <TextView
+                android:id="@+id/deleteSub"
+                style="@style/CardOptionSub"
+                android:layout_width="match_parent"
+                android:text="This can't be undone"
+                android:textAlignment="viewStart" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<set xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- Forward: the page beneath drifts back and dims, for depth. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="420"
+    android:interpolator="@interpolator/page_slide">
     <translate
-        android:fromXDelta="0%"
-        android:toXDelta="-100%"
-        android:duration="250"/>
+        android:fromXDelta="0"
+        android:toXDelta="-24%" />
     <alpha
-        android:fromAlpha="1.0"
-        android:toAlpha="0.0"
-        android:duration="250"/>
+        android:fromAlpha="1"
+        android:toAlpha="0.55" />
 </set>

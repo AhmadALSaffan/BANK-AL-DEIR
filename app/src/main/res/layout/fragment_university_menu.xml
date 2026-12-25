@@ -1,104 +1,156 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground"
-    android:layoutAnimation="@anim/fatora_layout_anim"
-    android:orientation="vertical"
-    android:paddingHorizontal="24dp"
-    android:paddingTop="32dp">
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:letterSpacing="0.15"
-        android:text="FATORA"
-        android:textColor="?attr/colorPrimary"
-        android:textSize="11sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="University"
-        android:textAppearance="?attr/textAppearanceHeadlineSmall"
-        android:textColor="?attr/colorOnSurface" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:layout_marginBottom="24dp"
-        android:text="Pick what you'd like to pay."
-        android:textAppearance="?attr/textAppearanceBodyMedium"
-        android:textColor="?attr/colorOnSurfaceVariant" />
+    android:background="?android:attr/colorBackground">
 
     <LinearLayout
-        android:id="@+id/cardTuition"
-        style="@style/FatoraMenuCard">
-
-        <ImageView
-            style="@style/FatoraMenuIcon"
-            android:src="@drawable/ic_student"
-            app:tint="?attr/colorPrimary" />
-
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layoutAnimation="@anim/fatora_layout_anim"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="28dp"
+        android:orientation="vertical">
+        <!-- Same colour as the tile that opened it -->
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/tile_oxblood"
+            android:gravity="center_vertical"
+            android:minHeight="116dp"
+            android:padding="20dp"
+            android:orientation="horizontal">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityHeading="true"
+                    android:text="University"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/porcelain_bright"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="What are you paying?"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/porcelain_bright"
+                    android:textSize="16sp" />
+            </LinearLayout>
 
-            <TextView style="@style/FatoraTitle" android:text="Tuition" />
-            <TextView style="@style/FatoraSub" android:text="Pay your semester tuition" />
+            <ImageView
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="12dp"
+                android:src="@drawable/ic_university"
+                app:tint="@color/porcelain_bright"
+                android:contentDescription="@null" />
         </LinearLayout>
 
-        <ImageView style="@style/CardOptionChevron" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/cardFines"
-        style="@style/FatoraMenuCard">
-
-        <ImageView
-            style="@style/FatoraMenuIcon"
-            android:src="@drawable/ic_fine"
-            app:tint="?attr/colorPrimary" />
-
         <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:id="@+id/cardTuition"
+            style="@style/FatoraMenuCard"
+            android:orientation="horizontal">
+            <ImageView
+                style="@style/FatoraMenuIcon"
+                android:src="@drawable/ic_student"
+                app:tint="?attr/colorPrimary"
+                android:contentDescription="@null" />
 
-            <TextView style="@style/FatoraTitle" android:text="Fines" />
-            <TextView style="@style/FatoraSub" android:text="Clear outstanding fines" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    style="@style/FatoraTitle"
+                    android:layout_width="match_parent"
+                    android:text="Tuition"
+                    android:textAlignment="viewStart" />
+                <TextView
+                    style="@style/FatoraSub"
+                    android:layout_width="match_parent"
+                    android:text="This semester"
+                    android:textAlignment="viewStart" />
+            </LinearLayout>
+
+            <ImageView
+                style="@style/CardOptionChevron"
+                android:contentDescription="@null" />
         </LinearLayout>
 
-        <ImageView style="@style/CardOptionChevron" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/cardHostel"
-        style="@style/FatoraMenuCard">
-
-        <ImageView
-            style="@style/FatoraMenuIcon"
-            android:src="@drawable/ic_hostel"
-            app:tint="?attr/colorPrimary" />
-
         <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:id="@+id/cardFines"
+            style="@style/FatoraMenuCard"
+            android:orientation="horizontal">
+            <ImageView
+                style="@style/FatoraMenuIcon"
+                android:src="@drawable/ic_fine"
+                app:tint="?attr/colorPrimary"
+                android:contentDescription="@null" />
 
-            <TextView style="@style/FatoraTitle" android:text="Hostel fees" />
-            <TextView style="@style/FatoraSub" android:text="Pay your accommodation fees" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    style="@style/FatoraTitle"
+                    android:layout_width="match_parent"
+                    android:text="Fines"
+                    android:textAlignment="viewStart" />
+                <TextView
+                    style="@style/FatoraSub"
+                    android:layout_width="match_parent"
+                    android:text="Anything outstanding"
+                    android:textAlignment="viewStart" />
+            </LinearLayout>
+
+            <ImageView
+                style="@style/CardOptionChevron"
+                android:contentDescription="@null" />
         </LinearLayout>
 
-        <ImageView style="@style/CardOptionChevron" />
-    </LinearLayout>
+        <LinearLayout
+            android:id="@+id/cardHostel"
+            style="@style/FatoraMenuCard"
+            android:orientation="horizontal">
+            <ImageView
+                style="@style/FatoraMenuIcon"
+                android:src="@drawable/ic_hostel"
+                app:tint="?attr/colorPrimary"
+                android:contentDescription="@null" />
 
-</LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    style="@style/FatoraTitle"
+                    android:layout_width="match_parent"
+                    android:text="Hostel"
+                    android:textAlignment="viewStart" />
+                <TextView
+                    style="@style/FatoraSub"
+                    android:layout_width="match_parent"
+                    android:text="Your room fees"
+                    android:textAlignment="viewStart" />
+            </LinearLayout>
+
+            <ImageView
+                style="@style/CardOptionChevron"
+                android:contentDescription="@null" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

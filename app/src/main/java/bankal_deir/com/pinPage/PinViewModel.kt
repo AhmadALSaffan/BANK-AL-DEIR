@@ -2,8 +2,12 @@ package bankal_deir.com.pinPage
 
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import bankal_deir.com.security.PinHasher
 import com.google.firebase.database.FirebaseDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class PinViewModel : ViewModel() {
     private val databaseRef = FirebaseDatabase.getInstance().getReference("users")
@@ -46,20 +50,20 @@ class PinViewModel : ViewModel() {
                 if (snapshot.exists() && snapshot.value != null) {
                     val savedHash = snapshot.value.toString()
                     // Verify the entered PIN against the stored hash
-                    if (PinHasher.verifyPin(enteredPin, savedHash)) {
-                        pinStatus.value = true
-                    } else {
-                        errorMessage.value = "PIN is not correct"
-                        pinStatus.value = false
+                    // bcrypt is slow on purpose; off the main thread so the keypad stays live.
+                    viewModelScope.launch {
+                        val matches = withContext(Dispatchers.Default) {
+                            PinHasher.verifyPin(enteredPin, savedHash)
+                        }
+                        pinStatus.value = matches
                     }
                 } else {
-                    errorMessage.value = "No PIN found. Please set up your PIN first"
-                    pinStatus.value = false
+                    errorMessage.value = "This account has no PIN yet. Sign out and log in again."
                 }
             }
-            .addOnFailureListener { e ->
-                errorMessage.value = "Failed to verify PIN: ${e.message}"
-                pinStatus.value = false
+            // Not a wrong PIN, so it must not use up one of the attempts.
+            .addOnFailureListener {
+                errorMessage.value = "Couldn't check your PIN. Check your connection and try again."
             }
     }
 }

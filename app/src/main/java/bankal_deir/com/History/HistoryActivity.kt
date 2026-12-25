@@ -1,182 +1,142 @@
 package bankal_deir.com.History
 
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.util.Log
 import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import bankal_deir.com.Fatora.Data.PaymentTransaction
-import bankal_deir.com.transactions.MyAdapter
-import bankal_deir.com.R
+import bankal_deir.com.common.Motion
+import bankal_deir.com.common.padForBarsAndKeyboard
+import bankal_deir.com.common.setChosen
 import bankal_deir.com.databinding.ActivityHistoryBinding
-import bankal_deir.com.transactions.transactions
-import com.google.firebase.auth.FirebaseAuth
+import bankal_deir.com.transactions.Direction
+import bankal_deir.com.transactions.MyAdapter
+import bankal_deir.com.transactions.MyWallet
+import bankal_deir.com.transactions.TransactionDates
+import bankal_deir.com.transactions.belongsTo
+import bankal_deir.com.transactions.kind
+import bankal_deir.com.transactions.time
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
-import com.google.firebase.database.DatabaseReference
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
-import java.text.SimpleDateFormat
-import java.util.Locale
 
+/** Everything that moved, grouped by day, with search and a received/spent filter. */
 class HistoryActivity : AppCompatActivity() {
     private lateinit var binding: ActivityHistoryBinding
-    private lateinit var mAuth: FirebaseAuth
-    private lateinit var databaseReference: DatabaseReference
-    private lateinit var recyclerView: RecyclerView
-    private lateinit var tranArrayList: ArrayList<PaymentTransaction>
-    private var isSearching = false
+    private val adapter = MyAdapter(emptyList(), byDay = true)
+    private var all: List<PaymentTransaction>? = null
+    private var only: Direction? = null
+    private var listener: ValueEventListener? = null
+    private var started = false
+    private val history = FirebaseDatabase.getInstance().getReference("history")
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         binding = ActivityHistoryBinding.inflate(layoutInflater)
         hideSystemBars()
         setContentView(binding.root)
+        padForBarsAndKeyboard(binding.root)
 
-        recyclerView = binding.fullHistoryRec
-        recyclerView.layoutManager = LinearLayoutManager(this)
+        binding.fullHistoryRec.layoutManager = LinearLayoutManager(this)
+        binding.fullHistoryRec.adapter = adapter
+        binding.fullHistoryRec.visibility = View.INVISIBLE
+        binding.backHistory.setOnClickListener { finish() }
+        binding.searchFullHistory.doAfterTextChanged { show() }
 
-        binding.progressBarHistoryFull.visibility = View.VISIBLE
-        binding.fullHistoryRec.visibility = View.GONE
-
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
-
-        getTranData()
-        binding.backHistory.setOnClickListener {
-            finish()
-        }
-
-        // Live search as user types
-        binding.searchFullHistory.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: Editable?) {
-                val query = s?.toString()?.trim() ?: ""
-                if (query.isEmpty()) {
-                    isSearching = false
-                    if (::tranArrayList.isInitialized) updateRecyclerView(tranArrayList)
-                } else {
-                    isSearching = true
-                    searchTransactions(query)
-                }
+        val filters = mapOf(
+            binding.filterAll to null,
+            binding.filterIn to Direction.IN,
+            binding.filterOut to Direction.OUT
+        )
+        filters.forEach { (pill, direction) ->
+            pill.setChosen(direction == only)
+            pill.setOnClickListener {
+                only = direction
+                filters.forEach { (other, its) -> other.setChosen(its == only) }
+                show()
+                binding.fullHistoryRec.scrollToPosition(0)
             }
-        })
+        }
     }
 
-    private fun getTranData() {
-        mAuth = FirebaseAuth.getInstance()
-        val currentUserID = mAuth.currentUser?.uid ?: return
+    override fun onStart() {
+        super.onStart()
+        started = true
+        MyWallet.find { uid, walletId ->
+            if (!started || listener != null) return@find
+            listener = history.addValueEventListener(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    all = snapshot.children
+                        .mapNotNull { it.getValue(PaymentTransaction::class.java) }
+                        .filter { it.belongsTo(uid, walletId) }
+                        .sortedByDescending { it.time() }
+                    show()
+                }
 
-        databaseReference = FirebaseDatabase.getInstance().getReference("history")
-
-        databaseReference.addListenerForSingleValueEvent(object : ValueEventListener {
-            override fun onDataChange(snapshot: DataSnapshot) {
-                val allUserTrans = mutableListOf<PaymentTransaction>()
-
-                for (tranSnap in snapshot.children) {
-                    val transaction = tranSnap.getValue(PaymentTransaction::class.java)
-                    if (transaction?.senderUserId == currentUserID ||
-                        transaction?.receiverWalletID == currentUserID
-                    ) {
-                        transaction?.let { allUserTrans.add(it) }
+                override fun onCancelled(error: DatabaseError) {
+                    Log.e("History", "Failed to read transactions: ${error.message}")
+                    if (all == null) {
+                        binding.historySkeleton.visibility = View.GONE
+                        showEmpty("Couldn't load your history", "Check your connection and open this page again.")
                     }
                 }
-
-                val dateFormat = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault())
-                val sortedByDate = allUserTrans.sortedByDescending { transaction ->
-                    try {
-                        dateFormat.parse(transaction.date)?.time ?: 0L
-                    } catch (e: Exception) {
-                        0L
-                    }
-                }
-
-                tranArrayList = ArrayList(sortedByDate)
-                updateRecyclerView(tranArrayList)
-            }
-
-            override fun onCancelled(error: DatabaseError) {
-                Log.e("TransactionError", "Failed to read transactions: ${error.message}")
-                binding.progressBarHistoryFull.visibility = View.GONE
-            }
-        })
-    }
-
-    private fun searchTransactions(query: String) {
-        if (!::tranArrayList.isInitialized || tranArrayList.isEmpty()) {
-            return
-        }
-
-        val filteredList = tranArrayList.filter { transaction ->
-            transaction.transactionNumber?.contains(query, ignoreCase = true) == true ||
-                    transaction.date?.contains(query, ignoreCase = true) == true
-        }
-
-        updateRecyclerView(ArrayList(filteredList))
-    }
-
-    private fun updateRecyclerView(data: ArrayList<PaymentTransaction>) {
-        binding.progressBarHistoryFull.visibility = View.GONE
-
-        if (data.isEmpty()) {
-            binding.fullHistoryRec.visibility = View.GONE
-            binding.txtHistoryCount.visibility = View.GONE
-            binding.emptyHistory.visibility = View.VISIBLE
-            binding.emptyTitle.text = if (isSearching) "No results" else "No transactions yet"
-            binding.emptySub.text =
-                if (isSearching) "Nothing matches your search."
-                else "Your payments and transfers will appear here."
-        } else {
-            binding.emptyHistory.visibility = View.GONE
-            binding.fullHistoryRec.visibility = View.VISIBLE
-            binding.txtHistoryCount.visibility = View.VISIBLE
-            binding.txtHistoryCount.text =
-                if (data.size == 1) "1 TRANSACTION" else "${data.size} TRANSACTIONS"
-        }
-
-        if (recyclerView.adapter == null) {
-            recyclerView.adapter = MyAdapter(data)
-        } else {
-            (recyclerView.adapter as MyAdapter).updateData(data)
+            })
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        started = false
+        listener?.let { history.removeEventListener(it) }
+        listener = null
+    }
 
-    private val handler = android.os.Handler()
-    private val refreshRunnable = object : Runnable {
-        override fun run() {
-            if (!isSearching) {
-                getTranData()
-            }
-            handler.postDelayed(this, 1000)
+    private fun show() {
+        val everything = all ?: return
+        val query = binding.searchFullHistory.text.toString().trim()
+        val shown = everything.filter { (only == null || it.kind().direction == only) && it.matches(query) }
+
+        Motion.reveal(binding.fullHistoryRec, binding.historySkeleton)
+        adapter.updateData(shown)
+        binding.txtHistoryCount.text = when (shown.size) {
+            0 -> ""
+            1 -> "1 item"
+            else -> "${shown.size} items"
+        }
+        when {
+            shown.isNotEmpty() -> binding.emptyHistory.visibility = View.GONE
+            query.isNotEmpty() -> showEmpty("Nothing found", "Try a name, an amount or a date.")
+            only == Direction.IN -> showEmpty("Nothing received yet", "Money sent to you will appear here.")
+            only == Direction.OUT -> showEmpty("Nothing spent yet", "Bills and money you send will appear here.")
+            else -> showEmpty("No transactions yet", "Your payments and transfers will appear here.")
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        handler.post(refreshRunnable)
+    private fun showEmpty(title: String, detail: String) {
+        binding.emptyTitle.text = title
+        binding.emptySub.text = detail
+        Motion.reveal(binding.emptyHistory)
     }
 
-    override fun onPause() {
-        super.onPause()
-        handler.removeCallbacks(refreshRunnable)
+    private fun PaymentTransaction.matches(query: String): Boolean {
+        if (query.isEmpty()) return true
+        return listOf(
+            kind().label, transactionNumber, date, TransactionDates.long(this), Motion.money(amount),
+            amount.toString(), provider, company, university, reason, notes
+        ).any { it.contains(query, ignoreCase = true) }
     }
+
     private fun hideSystemBars() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
-        windowInsetsController.apply {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.navigationBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }

@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<set xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- Back: the top page slides away. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="360"
+    android:interpolator="@interpolator/page_slide">
     <translate
-        android:fromXDelta="0%"
-        android:toXDelta="100%"
-        android:duration="250"/>
+        android:fromXDelta="0"
+        android:toXDelta="100%" />
     <alpha
-        android:fromAlpha="1.0"
-        android:toAlpha="0.0"
-        android:duration="250"/>
+        android:fromAlpha="1"
+        android:toAlpha="1" />
 </set>

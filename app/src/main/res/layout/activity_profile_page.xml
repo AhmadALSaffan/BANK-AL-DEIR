@@ -1,471 +1,287 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?android:attr/colorBackground"
-    tools:context=".profilePage">
+    tools:context=".profile.profilePage">
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:fillViewport="true">
+        android:clipToPadding="false"
+        android:paddingBottom="112dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingBottom="110dp">
+            android:orientation="vertical">
 
-            <!-- ── Top bar ── -->
-            <LinearLayout
+            <!-- The bridge, with the owner's portrait standing in front of it -->
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="46dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="8dp">
-
-                <ImageView
-                    android:id="@+id/backProfile"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Back"
-                    android:padding="10dp"
-                    android:src="@drawable/back"
-                    app:tint="?attr/colorOnSurface" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="Profile"
-                    android:textAppearance="?attr/textAppearanceTitleLarge"
-                    android:textColor="?attr/colorOnSurface" />
-            </LinearLayout>
-
-            <!-- ── Membership card: an oxblood enamel plaque ── -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="216dp"
                 android:layout_marginHorizontal="20dp"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/enamel_plaque_oxblood"
-                android:orientation="vertical"
-                android:padding="22dp">
+                android:layout_marginTop="16dp">
 
-                <!-- Card top row: avatar + wordmark -->
-                <LinearLayout
+                <bankal_deir.com.common.BridgeSceneView
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:layout_height="160dp"
+                    app:sceneFar="@color/enamel_oxblood_light"
+                    app:sceneField="@color/enamel_oxblood"
+                    app:sceneHorizon="0.62"
+                    app:sceneWater="@color/enamel_oxblood_dark" />
 
-                    <FrameLayout
-                        android:layout_width="58dp"
-                        android:layout_height="58dp">
-
-                        <com.google.android.material.imageview.ShapeableImageView
-                            android:id="@+id/profileImageEdit"
-                            android:layout_width="58dp"
-                            android:layout_height="58dp"
-                            android:scaleType="centerCrop"
-                            app:shapeAppearanceOverlay="@style/circuler"
-                            app:srcCompat="@drawable/profile"
-                            app:strokeColor="@color/enamel_brass"
-                            app:strokeWidth="2dp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnEdit"
-                            style="@style/Widget.BankALDeir.Button"
-                            android:layout_width="26dp"
-                            android:layout_height="26dp"
-                            android:layout_gravity="bottom|end"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:minWidth="0dp"
-                            android:minHeight="0dp"
-                            android:padding="0dp"
-                            app:backgroundTint="@color/enamel_brass"
-                            app:cornerRadius="13dp"
-                            app:icon="@drawable/edit34"
-                            app:iconGravity="textStart"
-                            app:iconPadding="0dp"
-                            app:iconSize="13dp"
-                            app:iconTint="@color/enamel_ink"
-                            app:strokeColor="@color/enamel_keyline"
-                            app:strokeWidth="1dp" />
-                    </FrameLayout>
-
-                    <View
-                        android:layout_width="0dp"
-                        android:layout_height="1dp"
-                        android:layout_weight="1" />
+                <!-- Initials until there is a photo -->
+                <FrameLayout
+                    android:layout_width="112dp"
+                    android:layout_height="112dp"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:background="@drawable/portrait_ring"
+                    android:padding="5dp">
 
                     <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:letterSpacing="0.12"
-                        android:text="BANK AL-DEIR"
-                        android:textColor="@color/enamel_brass_light"
-                        android:textSize="12sp"
+                        android:id="@+id/txtInitials"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/avatar_disc"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:textColor="@color/porcelain_bright"
+                        android:textSize="38sp"
                         android:textStyle="bold" />
-                </LinearLayout>
 
-                <!-- Name -->
-                <TextView
-                    android:id="@+id/txtFullName"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="NAME"
-                    android:textColor="@color/porcelain_bright"
-                    android:textSize="24sp"
-                    android:textStyle="bold" />
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/profileImageEdit"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="Your photo"
+                        android:scaleType="centerCrop"
+                        app:shapeAppearanceOverlay="@style/circuler" />
+                </FrameLayout>
+            </FrameLayout>
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:letterSpacing="0.14"
-                    android:text="ACCOUNT HOLDER"
-                    android:textColor="@color/enamel_brass_light"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-
-                <!-- Embossed account number, like a card PAN -->
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="22dp"
-                    android:letterSpacing="0.14"
-                    android:text="ACCOUNT NUMBER"
-                    android:textColor="#B3F1E7D2"
-                    android:textSize="9sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/txtAccountNumber"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:ellipsize="end"
-                    android:fontFamily="monospace"
-                    android:letterSpacing="0.12"
-                    android:maxLines="1"
-                    android:text="ACC*********"
-                    android:textColor="@color/enamel_brass_light"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <!-- ── Contact details ── -->
             <TextView
-                android:layout_width="wrap_content"
+                android:id="@+id/txtFullName"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="28dp"
-                android:layout_marginBottom="10dp"
-                android:letterSpacing="0.15"
-                android:text="DETAILS"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="11sp"
+                android:layout_marginHorizontal="24dp"
+                android:layout_marginTop="10dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:minHeight="40dp"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="30sp"
                 android:textStyle="bold" />
 
             <LinearLayout
+                android:id="@+id/btnCopyAccount"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_gravity="center_horizontal"
+                android:clickable="true"
+                android:contentDescription="Copy account number"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp">
+
+                <TextView
+                    android:id="@+id/txtAccountNumber"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textDirection="ltr"
+                    android:textSize="17sp" />
+
+                <ImageView
+                    android:id="@+id/copyAccountIcon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_marginStart="8dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/copy"
+                    app:tint="?attr/colorPrimary" />
+            </LinearLayout>
+
+            <!-- Unlocking -->
+            <TextView
+                style="@style/FormHeading"
+                android:layout_marginHorizontal="24dp"
+                android:layout_marginTop="16dp"
+                android:text="Unlocking the app" />
+
+            <LinearLayout
+                android:id="@+id/fingerprintRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="20dp"
                 android:background="@drawable/card_type_bg"
-                android:orientation="vertical">
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="14dp">
+
+                <ImageView
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="14dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_fingerprint"
+                    app:tint="?attr/colorPrimary" />
 
                 <LinearLayout
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:baselineAligned="false"
-                    android:orientation="horizontal">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:padding="18dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginBottom="4dp"
-                            android:letterSpacing="0.1"
-                            android:text="FIRST NAME"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="10sp" />
-
-                        <TextView
-                            android:id="@+id/txtFirstName"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Example"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="1dp"
-                        android:layout_height="match_parent"
-                        android:background="?attr/colorOutlineVariant" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:padding="18dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginBottom="4dp"
-                            android:letterSpacing="0.1"
-                            android:text="LAST NAME"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="10sp" />
-
-                        <TextView
-                            android:id="@+id/txtLastName"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Example"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:background="?attr/colorOutlineVariant" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="18dp">
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="4dp"
-                        android:letterSpacing="0.1"
-                        android:text="PHONE"
+                        android:text="Fingerprint"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/txtFingerprintState"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Use it instead of typing your PIN"
                         android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="10sp" />
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchFingerprint"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:clickable="false"
+                    android:contentDescription="Fingerprint unlock"
+                    android:focusable="false" />
+            </LinearLayout>
+
+            <!-- Contact details -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="24dp"
+                android:layout_marginTop="20dp"
+                android:layout_marginEnd="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/FormHeading"
+                    android:layout_width="0dp"
+                    android:layout_marginBottom="0dp"
+                    android:layout_weight="1"
+                    android:text="Contact details" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnEdit"
+                    style="@style/Widget.BankALDeir.Button.Plain"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:text="Edit"
+                    app:icon="@drawable/edit34"
+                    app:iconSize="18dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                style="@style/ProfileRow">
+
+                <ImageView
+                    style="@style/ProfileRowIcon"
+                    android:src="@drawable/ic_phone"
+                    app:tint="?attr/colorPrimary" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Phone"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="13sp" />
 
                     <TextView
                         android:id="@+id/txtPhoneNumber"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="+*** *********"
+                        android:ellipsize="end"
+                        android:maxLines="1"
                         android:textColor="?attr/colorOnSurface"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
+                        android:textDirection="ltr"
+                        android:textSize="17sp" />
                 </LinearLayout>
+            </LinearLayout>
 
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:background="?attr/colorOutlineVariant" />
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="66dp"
+                android:layout_marginEnd="24dp"
+                android:background="?attr/colorOutlineVariant" />
+
+            <LinearLayout
+                style="@style/ProfileRow">
+
+                <ImageView
+                    style="@style/ProfileRowIcon"
+                    android:src="@drawable/ic_mail"
+                    app:tint="?attr/colorPrimary" />
 
                 <LinearLayout
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="18dp">
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="4dp"
-                        android:letterSpacing="0.1"
-                        android:text="EMAIL"
+                        android:text="Email"
                         android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="10sp" />
+                        android:textSize="13sp" />
 
                     <TextView
                         android:id="@+id/txtEmail"
-                        android:layout_width="match_parent"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="example@gmail.com"
                         android:textColor="?attr/colorOnSurface"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
+                        android:textDirection="ltr"
+                        android:textSize="17sp" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- ── Account ── -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="28dp"
-                android:layout_marginBottom="10dp"
-                android:letterSpacing="0.15"
-                android:text="ACCOUNT"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:id="@+id/btnSettings"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginBottom="12dp"
-                android:background="@drawable/card_type_bg"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="18dp">
-
-                <ImageView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:layout_marginEnd="18dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/settings"
-                    app:tint="?attr/colorPrimary" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Settings"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Preferences and application setup"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="12sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:alpha="0.5"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_arrow_forward"
-                    app:tint="?attr/colorOnSurfaceVariant" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/btnSecurity"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginBottom="12dp"
-                android:background="@drawable/card_type_bg"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="18dp">
-
-                <ImageView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:layout_marginEnd="18dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/defence"
-                    app:tint="?attr/colorPrimary" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Security"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="2FA, biometrics and privacy"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="12sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:alpha="0.5"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_arrow_forward"
-                    app:tint="?attr/colorOnSurfaceVariant" />
-            </LinearLayout>
-
-            <LinearLayout
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnLogOut"
+                style="@style/Widget.BankALDeir.Button.Outlined"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="58dp"
                 android:layout_marginHorizontal="20dp"
-                android:background="@drawable/card_type_bg"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="18dp">
-
-                <ImageView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:layout_marginEnd="18dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/logout26"
-                    app:tint="@color/signal_orange" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Log out"
-                        android:textColor="@color/signal_orange"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Safely end your current session"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="12sp" />
-                </LinearLayout>
-            </LinearLayout>
-
+                android:layout_marginTop="28dp"
+                android:text="Log out"
+                android:textColor="@color/signal_orange"
+                android:textStyle="bold"
+                app:icon="@drawable/logout26"
+                app:iconGravity="textStart"
+                app:iconTint="@color/signal_orange" />
         </LinearLayout>
     </ScrollView>
 

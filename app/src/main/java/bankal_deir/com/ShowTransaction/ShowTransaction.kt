@@ -1,20 +1,33 @@
 package bankal_deir.com.ShowTransaction
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.os.Build
 import android.os.Bundle
-import android.widget.Toast
+import android.view.HapticFeedbackConstants
+import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.widget.ImageViewCompat
+import bankal_deir.com.Fatora.Data.PaymentTransaction
 import bankal_deir.com.R
+import bankal_deir.com.common.Motion
+import bankal_deir.com.common.copyWithTick
 import bankal_deir.com.databinding.ActivityShowTransactionBinding
+import bankal_deir.com.databinding.ItemReceiptRowBinding
+import bankal_deir.com.transactions.Direction
+import bankal_deir.com.transactions.TransactionDates
+import bankal_deir.com.transactions.kind
+import bankal_deir.com.transactions.signedAmount
 
+/** One payment as a paper receipt. Straight after paying it doubles as the confirmation. */
 class ShowTransaction : AppCompatActivity() {
     private lateinit var binding: ActivityShowTransactionBinding
 
@@ -24,289 +37,143 @@ class ShowTransaction : AppCompatActivity() {
         binding = ActivityShowTransactionBinding.inflate(layoutInflater)
         hideSystemBars()
         setContentView(binding.root)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
 
-        val transactionNumber = intent.getStringExtra("transactionNumber") ?: ""
-        val amount = intent.getStringExtra("amount") ?: "0.00"
-        val date = intent.getStringExtra("date") ?: ""
-        val senderWallet = intent.getStringExtra("senderWallet") ?: ""
-        val receiverWallet = intent.getStringExtra("receiverWallet") ?: ""
-        val university = intent.getStringExtra("university") ?: ""
-        val studentNumber = intent.getStringExtra("studentNumber") ?: ""
-        val userId = intent.getStringExtra("userId") ?: ""
-        val referenceNumber = intent.getStringExtra("refrenceNumber") ?: ""
-        val passportType = intent.getStringExtra("passportType") ?: ""
-        val orderNumber = intent.getStringExtra("orderNumber") ?: ""
-        val idNumber = intent.getStringExtra("idNumber") ?: ""
-        val mobileNumber = intent.getStringExtra("mobileNumber")
-        val provider = intent.getStringExtra("provider")
-        val company = intent.getStringExtra("company")
-        val billNumber = intent.getStringExtra("billNumber")
+        val tx = IntentCompat.getSerializableExtra(intent, TRANSACTION, PaymentTransaction::class.java)
+            ?: return finish()
+        val justPaid = intent.getBooleanExtra(JUST_PAID, false)
+        val kind = tx.kind()
+        val rows = details(tx)
 
-
-
-        val formattedTransactionNumber = formatTransactionNumber(transactionNumber)
-
-        binding.transactionNShow.text = formattedTransactionNumber
-
-        binding.DateShow.text = date
-
-        when {
-            transactionNumber.startsWith("TRF") -> {
-                binding.typeTransactionTxt.text = "Card Transfer"
-                binding.typeTransactionTxt.setBackgroundResource(R.drawable.back_plp)
-
-                binding.txtAmount.text = "+$$amount"
-                binding.txtAmount.setTextColor(ContextCompat.getColor(this, R.color.Success_Green))
-
-                binding.fromOrWalletTxt.text = "FROM"
-                binding.FromShow.text = "Your balance"
-
-                binding.toWallet.text = "To"
-                binding.toWalletShow.text = "Card ending ${receiverWallet.takeLast(4)}"
+        binding.typeTransactionTxt.text = kind.label
+        binding.typeIcon.setImageResource(kind.icon)
+        if (kind.icon != R.drawable.google_pay) {
+            ImageViewCompat.setImageTintList(
+                binding.typeIcon,
+                ColorStateList.valueOf(ContextCompat.getColor(this, R.color.enamel_brass_light))
+            )
+        }
+        binding.txtAmount.text = tx.signedAmount()
+        binding.DateShow.text = TransactionDates.long(tx)
+        binding.transactionNShow.text = tx.transactionNumber.chunked(4).joinToString(" ")
+        rows.forEach { (label, value) ->
+            ItemReceiptRowBinding.inflate(layoutInflater, binding.detailsList, true).apply {
+                rowLabel.text = label
+                rowValue.text = value
             }
-
-            transactionNumber.startsWith("PLP") -> {
-                binding.typeTransactionTxt.text = "Google Pay Top-up"
-                binding.typeTransactionTxt.setBackgroundResource(R.drawable.back_plp)
-
-                binding.txtAmount.text = "+$$amount"
-                binding.txtAmount.setTextColor(ContextCompat.getColor(this, R.color.Success_Green))
-
-                binding.fromOrWalletTxt.text = "FROM"
-                binding.FromShow.text = "Google Pay"
-                // Google Pay mark after the label.
-                val gpayIcon = ContextCompat.getDrawable(this, R.drawable.google_pay)
-                val size = (22 * resources.displayMetrics.density).toInt()
-                gpayIcon?.setBounds(0, 0, size, size)
-                binding.FromShow.setCompoundDrawablesRelative(null, null, gpayIcon, null)
-                binding.FromShow.compoundDrawablePadding =
-                    (8 * resources.displayMetrics.density).toInt()
-
-                binding.toWalletShow.text = receiverWallet
-            }
-
-            transactionNumber.startsWith("SYP") -> {
-
-                binding.typeTransactionTxt.text = "Send Money"
-                binding.typeTransactionTxt.setBackgroundResource(R.drawable.back_syp)
-                binding.typeTransactionTxt.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.txtAmount.text = "-$$amount"
-                binding.txtAmount.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.fromOrWalletTxt.text = "Sender Wallet"
-                binding.FromShow.text = senderWallet
-
-                binding.toWalletShow.text = receiverWallet
-            }
-            transactionNumber.startsWith("SUN")->{
-                binding.typeTransactionTxt.text = "University Tuition Payment"
-                binding.typeTransactionTxt.setBackgroundResource(R.drawable.back_syp)
-                binding.typeTransactionTxt.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.txtAmount.text = "-$$amount"
-                binding.txtAmount.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.fromOrWalletTxt.text = "To"
-                binding.FromShow.text = "($university)\n to the student number ($studentNumber)"
-                binding.FromShow.textSize = 20f
-
-                binding.toWallet.text = "From"
-                binding.toWalletShow.text = userId
-
-            }
-
-            transactionNumber.startsWith("SUF")->{
-                binding.typeTransactionTxt.text = "University Fines Payment"
-                binding.typeTransactionTxt.setBackgroundResource(R.drawable.back_syp)
-                binding.typeTransactionTxt.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.txtAmount.text = "-$$amount"
-                binding.txtAmount.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.fromOrWalletTxt.text = "To"
-                binding.FromShow.text = "($university)\n with refrence number ($referenceNumber)"
-                binding.FromShow.textSize = 20f
-
-                binding.toWallet.text = "From"
-                binding.toWalletShow.text = userId
-
-            }
-            transactionNumber.startsWith("SUH")->{
-                binding.typeTransactionTxt.text = "University Hostel Payment"
-                binding.typeTransactionTxt.setBackgroundResource(R.drawable.back_syp)
-                binding.typeTransactionTxt.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.txtAmount.text = "-$$amount"
-                binding.txtAmount.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.fromOrWalletTxt.text = "To"
-                binding.FromShow.text = "($university)\n with refrence number ($referenceNumber)"
-                binding.FromShow.textSize = 20f
-
-                binding.toWallet.text = "From"
-                binding.toWalletShow.text = userId
-            }
-
-            transactionNumber.startsWith("SGI")-> {
-                binding.typeTransactionTxt.text = "New Passport"
-                binding.typeTransactionTxt.setBackgroundResource(R.drawable.back_syp)
-                binding.typeTransactionTxt.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.txtAmount.text = "-$$amount"
-                binding.txtAmount.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.fromOrWalletTxt.text = "Type"
-                binding.FromShow.text = "($passportType)\n id number ($idNumber) \n order number ($orderNumber)"
-                binding.FromShow.textSize = 20f
-
-                binding.toWallet.text = "From"
-                binding.toWalletShow.text = userId
-            }
-
-            transactionNumber.startsWith("SGF")-> {
-                binding.typeTransactionTxt.text = "Immigration Fines Payment"
-                binding.typeTransactionTxt.setBackgroundResource(R.drawable.back_syp)
-                binding.typeTransactionTxt.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.txtAmount.text = "-$$amount"
-                binding.txtAmount.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.fromOrWalletTxt.text = "Info"
-                binding.FromShow.text = "id number ($idNumber) \nreference number ($referenceNumber)"
-                binding.FromShow.textSize = 20f
-
-                binding.toWallet.text = "From"
-                binding.toWalletShow.text = userId
-            }
-
-            transactionNumber.startsWith("SGD")->{
-                binding.typeTransactionTxt.text = "Issue a new ID card"
-                binding.typeTransactionTxt.setBackgroundResource(R.drawable.back_syp)
-                binding.typeTransactionTxt.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.txtAmount.text = "-$$amount"
-                binding.txtAmount.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.fromOrWalletTxt.text = "Info"
-                binding.FromShow.text = "id number ($idNumber) \norder number ($orderNumber)"
-                binding.FromShow.textSize = 20f
-
-                binding.toWallet.text = "From"
-                binding.toWalletShow.text = userId
-            }
-
-            transactionNumber.startsWith("SMP")->{
-                binding.typeTransactionTxt.text = "Pay Mobile Bill"
-                binding.typeTransactionTxt.setBackgroundResource(R.drawable.back_syp)
-                binding.typeTransactionTxt.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.txtAmount.text = "-$$amount"
-                binding.txtAmount.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.fromOrWalletTxt.text = "Info"
-                binding.FromShow.text = "mobile number ($mobileNumber) \nprovider $provider \norder number ($orderNumber)"
-                binding.FromShow.textSize = 20f
-
-                binding.toWallet.text = "From"
-                binding.toWalletShow.text = userId
-            }
-
-            transactionNumber.startsWith("SMR")->{
-                binding.typeTransactionTxt.text = "Refill Balance"
-                binding.typeTransactionTxt.setBackgroundResource(R.drawable.back_syp)
-                binding.typeTransactionTxt.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.txtAmount.text = "-$$amount"
-                binding.txtAmount.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.fromOrWalletTxt.text = "Info"
-                binding.FromShow.text = "mobile number ($mobileNumber) \nprovider $provider \norder number ($orderNumber)"
-                binding.FromShow.textSize = 20f
-
-                binding.toWallet.text = "From"
-                binding.toWalletShow.text = userId
-            }
-
-            transactionNumber.startsWith("SEL")->{
-                binding.typeTransactionTxt.text = "Electricity Payment"
-                binding.typeTransactionTxt.setBackgroundResource(R.drawable.back_syp)
-                binding.typeTransactionTxt.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.txtAmount.text = "-$$amount"
-                binding.txtAmount.setTextColor(ContextCompat.getColor(this, R.color.Danger_Red))
-
-                binding.fromOrWalletTxt.text = "Info"
-                binding.FromShow.text = "bill number ($billNumber) \nprovider($company) \nreference number ($referenceNumber)"
-                binding.FromShow.textSize = 20f
-
-                binding.toWallet.text = "From"
-                binding.toWalletShow.text = userId
-            }
-
-
         }
 
         binding.CopyTransaction.setOnClickListener {
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Transaction Number", transactionNumber)
-            clipboard.setPrimaryClip(clip)
-            // Quick pulse so the tap is felt, not just toasted.
-            it.animate().scaleX(0.8f).scaleY(0.8f).setDuration(90).withEndAction {
-                it.animate().scaleX(1f).scaleY(1f).setDuration(160).start()
-            }.start()
-            Toast.makeText(this, "Transaction number copied!", Toast.LENGTH_SHORT).show()
+            copyWithTick("Transaction number", tx.transactionNumber, binding.CopyTransaction)
         }
-
-        binding.btnBackShow.setOnClickListener {
-            finish()
-        }
-
-        playEntrance()
-    }
-
-    /** The amount, type and each detail row rise and fade in one after another. */
-    private fun playEntrance() {
-        val density = resources.displayMetrics.density
-        val risers = mutableListOf<android.view.View>(binding.txtAmount, binding.typeTransactionTxt)
-        for (i in 0 until binding.detailsList.childCount) {
-            risers.add(binding.detailsList.getChildAt(i))
-        }
-        risers.forEachIndexed { index, view ->
-            view.alpha = 0f
-            view.translationY = 18f * density
-            view.animate()
-                .alpha(1f)
-                .translationY(0f)
-                .setStartDelay(220L + index * 55L)
-                .setDuration(380)
-                .setInterpolator(android.view.animation.DecelerateInterpolator(1.5f))
-                .start()
-        }
-    }
-
-    private fun formatTransactionNumber(transactionNumber: String): String {
-        val formatted = StringBuilder()
-        for (i in transactionNumber.indices) {
-            if (i > 0 && i % 3 == 0) {
-                formatted.append("-")
+        binding.btnShareReceipt.setOnClickListener { share(tx, rows) }
+        binding.btnBackShow.setOnClickListener { finish() }
+        binding.btnDoneReceipt.setOnClickListener { finish() }
+        if (justPaid) {
+            binding.receiptTitle.text = when {
+                kind.direction == Direction.OWN -> "Money moved"
+                tx.transactionType == "SYP" -> "Money sent"
+                else -> "Payment done"
             }
-            formatted.append(transactionNumber[i])
+            binding.btnDoneReceipt.visibility = View.VISIBLE
         }
-        return formatted.toString()
+        if (savedInstanceState == null) print(justPaid)
+    }
+
+    /** Only what this payment really recorded; nothing is shown empty. */
+    private fun details(tx: PaymentTransaction): List<Pair<String, String>> {
+        val own = when (tx.transactionNumber.take(3)) {
+            "PLP" -> listOf("From" to "Google Pay", "To" to "Your account")
+            "TRF" -> listOf("Moved" to "Between your own cards")
+            else -> emptyList()
+        }
+        val speed = when (tx.passportType) {
+            "fast" -> "Fast, 1 to 3 days"
+            "slow" -> "Standard, 10 to 15 days"
+            else -> ""
+        }
+        val recorded = listOf(
+            "Network" to tx.provider,
+            "Mobile number" to tx.mobileNumber,
+            "Company" to tx.company,
+            "Bill number" to tx.billNumber,
+            "University" to tx.university,
+            "Student number" to tx.studentNumber,
+            "Processing" to speed,
+            "ID number" to tx.idNumber,
+            "Order number" to tx.orderNumber,
+            "Reference number" to tx.referenceNumber,
+            "Reason" to tx.reason,
+            "Note" to tx.notes
+        )
+        return (own + recorded).filter { it.second.isNotBlank() }
+    }
+
+    private fun share(tx: PaymentTransaction, rows: List<Pair<String, String>>) {
+        val text = buildString {
+            appendLine("Bank Al-Deir receipt")
+            appendLine("${tx.kind().label}: ${tx.signedAmount()}")
+            appendLine(TransactionDates.long(tx))
+            rows.forEach { (label, value) -> appendLine("$label: $value") }
+            append("Transaction number: ${tx.transactionNumber}")
+        }
+        startActivity(
+            Intent.createChooser(
+                Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text),
+                "Share receipt"
+            )
+        )
+    }
+
+    /** The ticket feeds out from under the top bar, then its lines settle in. */
+    private fun print(justPaid: Boolean) {
+        val ticket = binding.ticket
+        val dp = resources.displayMetrics.density
+        ticket.alpha = 0f
+        ticket.translationY = -56 * dp
+        ticket.pivotY = 0f
+        ticket.scaleY = 0.92f
+        ticket.animate().alpha(1f).translationY(0f).scaleY(1f)
+            .setStartDelay(60).setDuration(520).setInterpolator(Motion.EMPHASIZED).start()
+        for (i in 0 until binding.detailsList.childCount) {
+            Motion.rise(binding.detailsList.getChildAt(i), 220L + minOf(i, 7) * 45L, 10f)
+        }
+        if (!justPaid) return
+        // Paid: the emblem lands with a small stamp the hand can feel.
+        binding.typeIcon.apply {
+            scaleX = 1.7f
+            scaleY = 1.7f
+            alpha = 0f
+            animate().scaleX(1f).scaleY(1f).alpha(1f)
+                .setStartDelay(420).setDuration(300).setInterpolator(Motion.EMPHASIZED)
+                .withEndAction {
+                    performHapticFeedback(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM
+                        else HapticFeedbackConstants.VIRTUAL_KEY
+                    )
+                }.start()
+        }
     }
 
     private fun hideSystemBars() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
-        windowInsetsController.apply {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.navigationBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
+    }
+
+    companion object {
+        private const val TRANSACTION = "transaction"
+        private const val JUST_PAID = "justPaid"
+
+        fun intent(context: Context, tx: PaymentTransaction, justPaid: Boolean = false): Intent =
+            Intent(context, ShowTransaction::class.java)
+                .putExtra(TRANSACTION, tx)
+                .putExtra(JUST_PAID, justPaid)
     }
 }

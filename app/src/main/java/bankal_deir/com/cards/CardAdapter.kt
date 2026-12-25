@@ -1,197 +1,102 @@
 package bankal_deir.com.cards
-import bankal_deir.com.R
 
-import android.graphics.Color
-import android.text.method.PasswordTransformationMethod
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.TextView
-import androidx.core.content.ContextCompat
-import androidx.core.widget.ImageViewCompat
-import android.content.res.ColorStateList
 import androidx.recyclerview.widget.RecyclerView
+import bankal_deir.com.R
+import bankal_deir.com.common.Motion
+import bankal_deir.com.common.copyWithTick
+import bankal_deir.com.databinding.CardFacesBinding
+import bankal_deir.com.databinding.CardItemBinding
 
-class CardAdapter(
-    private var cards: List<CardModel>,
-    private val onCardClick: (CardModel) -> Unit = {}
-) : RecyclerView.Adapter<CardAdapter.CardViewHolder>() {
+/** Fills both printed sides of a card. */
+fun CardFacesBinding.show(card: CardModel) {
+    cardArtImage.showCard(CardCatalog.find(card.cardname))
+    cardArtImage.contentDescription =
+        "${CardCatalog.find(card.cardname).title} ending ${card.cardnumber.takeLast(4)}"
+    backNumber.text = card.cardnumber
+    backExpiry.text = card.cardexp
+    backCvv.text = card.cardcvv
+    backHolder.text = card.cardholder
+    lockOverlay.visibility = if (card.locked) View.VISIBLE else View.GONE
+    copyNumber.setOnClickListener { copyWithTick("Card number", card.cardnumber.replace(" ", ""), copyNumber) }
+}
 
-    private var mainCardKey: String = ""
-    private var walletBalance: Double = 0.0
+class CardAdapter(private val actions: Actions) : RecyclerView.Adapter<CardAdapter.Holder>() {
 
-    /** The main card shows the wallet's main balance instead of its own. */
-    fun setMainInfo(mainKey: String, balance: Double) {
-        mainCardKey = mainKey
-        walletBalance = balance
-        notifyDataSetChanged()
+    interface Actions {
+        fun fill(card: CardModel)
+        fun lock(card: CardModel)
+        fun more(card: CardModel)
     }
 
-    fun update(newCards: List<CardModel>) {
-        val currentStates = this.cards.associate { it.cardnumber to it.isVisible }
+    private var cards: List<CardModel> = emptyList()
+    private var mainKey = ""
+    private var walletBalance = 0.0
+    private val turned = mutableSetOf<String>()
 
-        newCards.forEach { newCard ->
-            newCard.isVisible = currentStates[newCard.cardnumber] ?: false
-        }
-
-        this.cards = newCards
-        notifyDataSetChanged()
+    /** The main card shows the wallet's balance instead of its own. */
+    fun show(newCards: List<CardModel>, mainKey: String, walletBalance: Double) {
+        if (newCards == cards && mainKey == this.mainKey && walletBalance == this.walletBalance) return
+        val sameCards = newCards.map { it.cardKey } == cards.map { it.cardKey }
+        cards = newCards
+        this.mainKey = mainKey
+        this.walletBalance = walletBalance
+        // A changed balance or lock updates in place; only a changed set redraws the carousel.
+        if (sameCards) notifyItemRangeChanged(0, cards.size, UPDATE) else notifyDataSetChanged()
     }
 
-    inner class CardViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val backgroundImage: ImageView = itemView.findViewById(R.id.backgroundImage)
-        val lockOverlay: FrameLayout = itemView.findViewById(R.id.lockOverlay)
-        val cardNumber: TextView = itemView.findViewById(R.id.card_number)
-        val expDate: TextView = itemView.findViewById(R.id.exp_date)
-        val cvv: TextView = itemView.findViewById(R.id.cvv)
-        val cardHolder: TextView = itemView.findViewById(R.id.card_holder)
-        val cardBalance: TextView = itemView.findViewById(R.id.card_blance)
-        val cardView: ImageView = itemView.findViewById(R.id.card_view)
-        val googlePayWallet: com.google.android.material.button.MaterialButton =
-            itemView.findViewById(R.id.btnGooglePayWallet)
-        val samsungPayWallet: com.google.android.material.button.MaterialButton =
-            itemView.findViewById(R.id.btnSamsungPayWallet)
+    class Holder(val view: CardItemBinding) : RecyclerView.ViewHolder(view.root)
 
-        fun bind(card: CardModel) {
-            applyState(card.isVisible)
-            applyLockedState(card.locked)
+    override fun getItemCount() = cards.size
 
-            cardView.setOnClickListener {
-                card.isVisible = !card.isVisible
-                applyState(card.isVisible)
-            }
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+        Holder(CardItemBinding.inflate(LayoutInflater.from(parent.context), parent, false))
 
-            googlePayWallet.setOnClickListener { comingSoon("Google Pay") }
-            samsungPayWallet.setOnClickListener { comingSoon("Samsung Pay") }
-
-            itemView.setOnClickListener {
-                onCardClick(card)
-            }
-        }
-
-        private fun comingSoon(wallet: String) {
-            android.widget.Toast.makeText(
-                itemView.context,
-                "Adding to $wallet is coming soon",
-                android.widget.Toast.LENGTH_SHORT
-            ).show()
-        }
-
-        private fun applyState(visible: Boolean) {
-            if (visible) {
-                setShownState()
-                cardView.setImageResource(R.drawable.hide)
-                ImageViewCompat.setImageTintList(cardView, ColorStateList.valueOf(0xFF4edea3.toInt()))
-            } else {
-                setHiddenState()
-                cardView.setImageResource(R.drawable.view)
-                ImageViewCompat.setImageTintList(cardView, ColorStateList.valueOf(0xFF4a7a6a.toInt()))
-            }
-        }
-
-        fun applyLockedState(locked: Boolean) {
-            lockOverlay.visibility = if (locked) View.VISIBLE else View.GONE
-            itemView.alpha = if (locked) 0.7f else 1.0f
-        }
-
-        private fun setShownState() {
-            cardNumber.transformationMethod = null
-            expDate.transformationMethod = null
-            cvv.transformationMethod = null
-            cardBalance.transformationMethod = null
-        }
-
-        private fun setHiddenState() {
-            val passwordFilter = PasswordTransformationMethod.getInstance()
-            cardNumber.transformationMethod = passwordFilter
-            cvv.transformationMethod = passwordFilter
-
-            val starTransform = object : PasswordTransformationMethod() {
-                override fun getTransformation(source: CharSequence, view: View): CharSequence = "****"
-            }
-            expDate.transformationMethod = starTransform
-            cardBalance.transformationMethod = starTransform
-        }
-    }
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CardViewHolder {
-        val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.card_item, parent, false)
-        return CardViewHolder(view)
-    }
-
-    override fun onBindViewHolder(holder: CardViewHolder, position: Int) {
+    override fun onBindViewHolder(holder: Holder, position: Int) {
         val card = cards[position]
-        holder.cardNumber.text = card.cardnumber
-        holder.expDate.text = card.cardexp
-        holder.cvv.text = card.cardcvv
-        holder.cardHolder.text = card.cardholder
-        // The main card mirrors the wallet's main balance; others show their own.
-        val isMain = card.cardKey.isNotEmpty() && card.cardKey == mainCardKey
-        val shownBalance = if (isMain) walletBalance else card.Balnce
-        holder.cardBalance.text = "$ %,.2f".format(shownBalance)
-
-        holder.bind(card)
-
-        fun getCardBackground(cardType: String): Int {
-            return when {
-                "visa classic" in cardType || "visaclassic" in cardType -> R.drawable.visaclassic
-                "visa gold" in cardType || "visagold" in cardType -> R.drawable.visagold
-                "visa signature sy" in cardType || "visasignaturesy" in cardType -> R.drawable.visasignaturesy
-                "visa signature" in cardType || "visasignature" in cardType -> R.drawable.visasignature
-                "visa travel" in cardType || "visa travle" in cardType || "visatravel" in cardType -> R.drawable.visatravel
-                "visa" in cardType -> R.drawable.visaclassic
-
-                "mastercard platinum" in cardType || "mastercardplatinum" in cardType -> R.drawable.mastercardplatinum
-                "mastercard classic" in cardType || "mastercardclassic" in cardType -> R.drawable.mastercardclassic
-                "mastercard" in cardType || "master" in cardType -> R.drawable.mastercardclassic
-
-                "discover secured" in cardType || "discoversecured" in cardType -> R.drawable.discoversecured
-                "discover regular" in cardType || "discover reguler" in cardType || "discoverregular" in cardType -> R.drawable.discoverregular
-                "discover" in cardType -> R.drawable.discoverregular
-
-                "fatora digital" in cardType || "fatoradigital" in cardType -> R.drawable.fatoradigital
-                "fatora cash back" in cardType || "fatoracashback" in cardType -> R.drawable.fatoracashback
-                "fatora classic" in cardType || "fatoraclassic" in cardType -> R.drawable.fatoraclassic
-                "fatora" in cardType -> R.drawable.fatoraclassic
-
-                else -> R.drawable.fatoraclassic
-            }
-        }
-
-        val cardType = card.cardname?.trim()?.lowercase() ?: ""
-        val bgRes = getCardBackground(cardType)
-        holder.backgroundImage.setImageResource(bgRes)
-        val textColor = getCardTextColor(cardType, holder.itemView.context)
-        holder.cardNumber.setTextColor(textColor)
-        holder.expDate.setTextColor(textColor)
-        holder.cvv.setTextColor(textColor)
-        holder.cardHolder.setTextColor(textColor)
+        // A reused label must not roll from the previous card's balance.
+        holder.view.cardBalance.setTag(R.id.motion_money, balanceOf(card))
+        holder.view.cardBalance.text = Motion.money(balanceOf(card))
+        holder.view.faces.flipCard.face(card.cardKey in turned)
+        fill(holder, card)
     }
 
-    private fun getCardTextColor(cardType: String, context: android.content.Context): Int {
-        return when {
-            "visaclassic" in cardType -> Color.WHITE
-            "visagold" in cardType -> Color.WHITE
-            "visasignature" in cardType && "sy" !in cardType -> Color.WHITE
-            "visasignaturesy" in cardType -> ContextCompat.getColor(context, R.color.Golden)
-            "visatravel" in cardType -> Color.WHITE
-
-            "mastercardclassic" in cardType -> Color.WHITE
-            "mastercardplatinum" in cardType -> Color.WHITE
-
-            "discoverregular" in cardType -> Color.WHITE
-            "discoversecured" in cardType -> Color.WHITE
-
-            "fatoradigital" in cardType -> Color.WHITE
-            "fatoraclassic" in cardType -> Color.WHITE
-            "fatoracashback" in cardType -> Color.WHITE
-
-            else -> Color.WHITE
-        }
+    override fun onBindViewHolder(holder: Holder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.isEmpty()) return onBindViewHolder(holder, position)
+        fill(holder, cards[position])
+        Motion.rollMoney(holder.view.cardBalance, balanceOf(cards[position]))
     }
 
-    override fun getItemCount(): Int = cards.size
+    private fun balanceOf(card: CardModel) = if (isMain(card)) walletBalance else card.Balnce
+    private fun isMain(card: CardModel) = card.cardKey.isNotEmpty() && card.cardKey == mainKey
+
+    private fun fill(holder: Holder, card: CardModel) = with(holder.view) {
+        faces.show(card)
+        cardTitle.text = CardCatalog.find(card.cardname).title
+        cardLast4.text = "•••• ${card.cardnumber.takeLast(4)}" + if (isMain(card)) "   Main card" else ""
+        labelTurn(showLabel, card.cardKey in turned)
+        lockLabel.text = if (card.locked) "Unlock" else "Lock"
+
+        val turn = View.OnClickListener {
+            if (!turned.remove(card.cardKey)) turned.add(card.cardKey)
+            labelTurn(showLabel, card.cardKey in turned)
+            faces.flipCard.flip()
+        }
+        faces.flipCard.setOnClickListener(turn)
+        actionShow.setOnClickListener(turn)
+        actionFill.setOnClickListener { actions.fill(card) }
+        actionLock.setOnClickListener { actions.lock(card) }
+        actionMore.setOnClickListener { actions.more(card) }
+    }
+
+    private fun labelTurn(label: TextView, back: Boolean) {
+        label.text = if (back) "Hide" else "Details"
+    }
+
+    private companion object {
+        const val UPDATE = "update"
+    }
 }

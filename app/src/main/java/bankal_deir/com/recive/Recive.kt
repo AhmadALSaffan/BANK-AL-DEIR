@@ -1,15 +1,8 @@
 package bankal_deir.com.recive
 
-import android.app.Dialog
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
-import android.view.Window
+import android.view.View
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -19,19 +12,15 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
-import bankal_deir.com.home.MainPage
 import bankal_deir.com.R
+import bankal_deir.com.common.Motion
+import bankal_deir.com.common.copyWithTick
 import bankal_deir.com.databinding.ActivityReciveBinding
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.database.DatabaseReference
-import com.google.firebase.database.FirebaseDatabase
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.MultiFormatWriter
+import bankal_deir.com.home.MainPage
 
 class Recive : AppCompatActivity() {
     private lateinit var binding: ActivityReciveBinding
     private val viewModel: ReciveViewModel by viewModels()
-    private var progressDialog: Dialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,71 +38,66 @@ class Recive : AppCompatActivity() {
         observeViewModel()
         viewModel.loadUserData()
 
-        val goBack = {
-            val intent = Intent(this, MainPage::class.java)
-            startActivity(intent)
+        binding.btnBack.setOnClickListener {
+            if (isTaskRoot) startActivity(Intent(this, MainPage::class.java))
             finish()
         }
-        binding.btnBack.setOnClickListener { goBack() }
-        binding.frame.setOnClickListener { goBack() }
         binding.btnCopy1.setOnClickListener {
-            val IbanNumber = binding.textIBAN.text.toString()
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Plain Text", IbanNumber)
-            clipboard.setPrimaryClip(clip)
-            Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show()
+            copyWithTick("IBAN", binding.textIBAN.text.toString(), binding.btnCopy1Icon)
         }
         binding.btnCopy2.setOnClickListener {
-            val accountNumber = binding.textAccountNumber.text.toString()
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("Plain Text", accountNumber)
-            clipboard.setPrimaryClip(clip)
-            Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show()
+            copyWithTick("Account number", binding.textAccountNumber.text.toString(), binding.btnCopy2Icon)
         }
+        binding.btnShare.setOnClickListener { shareDetails() }
+    }
+
+    private fun shareDetails() {
+        val iban = binding.textIBAN.text.toString()
+        val text = buildString {
+            append("Pay ${binding.textName.text} at Bank Al-Deir\n")
+            append("Account number: ${binding.textAccountNumber.text}")
+            if (iban.isNotBlank()) append("\nIBAN: $iban")
+        }
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        startActivity(Intent.createChooser(send, "Share my details"))
     }
 
     private fun observeViewModel() {
         lifecycleScope.launchWhenStarted {
-            viewModel.loading.collect { isLoading ->
-                if(isLoading) showProgressDialog() else hideProgressDialog()
-            }
-        }
-        lifecycleScope.launchWhenStarted {
             viewModel.userData.collect { data ->
                 data?.let {
-                    binding.textFirstName.text = it["firstName"]?.toString() ?: ""
-                    binding.textLastName.text = it["lastName"]?.toString() ?: ""
-                    binding.textPhoneNumber.text = it["phoneNumber"]?.toString() ?: ""
-                    binding.textEmail.text = it["email"]?.toString() ?: ""
-                    binding.textAccountNumber.text = it["accountNumber"]?.toString() ?: ""
-                    binding.textIBAN.text = it["iban"]?.toString() ?: ""
-                    binding.accountQr.text = it["accountNumber"]?.toString() ?: ""
+                    fun field(key: String) = it[key]?.toString().orEmpty()
+                    binding.textName.text = "${field("firstName")} ${field("lastName")}".trim()
+                    binding.textAccountNumber.text = field("accountNumber")
+                    binding.textIBAN.text = field("iban")
+                    binding.btnCopy1.visibility = if (field("iban").isBlank()) View.GONE else View.VISIBLE
+                    binding.btnShare.isEnabled = field("accountNumber").isNotBlank()
+                    listOf(binding.textName, binding.textAccountNumber, binding.textIBAN)
+                        .forEach { label -> Motion.rise(label, distanceDp = 6f) }
                 }
             }
         }
         lifecycleScope.launchWhenStarted {
             viewModel.qrBitmap.collect { bitmap ->
+                if (bitmap == null) return@collect
+                binding.qrSkeleton.visibility = View.GONE
                 binding.qrCodeImg.setImageBitmap(bitmap)
+                binding.qrCodeImg.alpha = 0f
+                binding.qrCodeImg.scaleX = 0.94f
+                binding.qrCodeImg.scaleY = 0.94f
+                binding.qrCodeImg.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                    .setDuration(320).setInterpolator(Motion.EMPHASIZED).start()
+            }
+        }
+        lifecycleScope.launchWhenStarted {
+            viewModel.failed.collect { failed ->
+                if (failed) Toast.makeText(
+                    this@Recive, "Couldn't load your details. Check your connection.", Toast.LENGTH_LONG
+                ).show()
             }
         }
     }
 
-    private fun showProgressDialog() {
-        if (progressDialog == null) {
-            progressDialog = Dialog(this@Recive).apply {
-                requestWindowFeature(Window.FEATURE_NO_TITLE)
-                setCancelable(false)
-                setContentView(R.layout.progress)
-                window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-                show()
-            }
-        }
-    }
-
-    private fun hideProgressDialog() {
-        progressDialog?.dismiss()
-        progressDialog = null
-    }
     private fun hideSystemBars() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)

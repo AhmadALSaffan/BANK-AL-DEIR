@@ -6,50 +6,29 @@
     <style name="RoundSqaure">
         <item name="cornerSize">20%</item>
     </style>
+    <style name="CardCorners">
+        <item name="cornerSize">18dp</item>
+    </style>
+    <style name="CardCornersSmall">
+        <item name="cornerSize">12dp</item>
+    </style>
     <style name="Roundcard">
         <item name="cornerSize">5%</item>
-    </style>
-
-    <!-- Buttons inflate as MaterialButton under the Material3 theme, so M3
-         attributes (cornerRadius, backgroundTint) apply here. -->
-    <!-- Fatora form field label -->
-    <!-- Enamel signage label: brass/oxblood caps, tracked, like a sign's sub-legend. -->
-    <style name="FatoraFieldLabel">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">22dp</item>
-        <item name="android:textColor">?attr/colorPrimary</item>
-        <item name="android:textSize">11sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.14</item>
-        <item name="android:textAllCaps">true</item>
     </style>
 
     <!-- Fatora text input (emerald rounded field) -->
     <style name="FatoraInput">
         <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">54dp</item>
-        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:layout_height">56dp</item>
         <item name="android:background">@drawable/edt_emerald</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
         <item name="android:textColorHint">?attr/colorOnSurfaceVariant</item>
-        <item name="android:paddingHorizontal">14dp</item>
+        <item name="android:paddingHorizontal">16dp</item>
         <item name="android:drawableTint">?attr/colorPrimary</item>
-        <item name="android:drawablePadding">10dp</item>
+        <item name="android:drawablePadding">12dp</item>
         <item name="android:maxLines">1</item>
-    </style>
-
-    <!-- Fatora provider/option select tile -->
-    <style name="FatoraSelectCard">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">150dp</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:orientation">vertical</item>
-        <item name="android:gravity">center</item>
-        <item name="android:padding">12dp</item>
-        <item name="android:background">@drawable/card_type_bg</item>
-        <item name="android:clickable">true</item>
-        <item name="android:focusable">true</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textSize">17sp</item>
     </style>
 
     <!-- Fatora menu rows: a flat selectable row, no icon badge -->
@@ -64,6 +43,7 @@
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
         <item name="android:background">@drawable/card_type_bg</item>
+        <item name="android:stateListAnimator">@animator/button_press</item>
     </style>
 
     <style name="FatoraMenuIcon">
@@ -77,7 +57,8 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
     </style>
 
     <style name="FatoraSub">
@@ -85,43 +66,19 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">2dp</item>
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
-        <item name="android:textSize">12sp</item>
-    </style>
-
-    <!-- Fatora landing "what you can pay" strip (informative, not clickable) -->
-    <style name="FatoraCategoryCell">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:orientation">vertical</item>
-        <item name="android:gravity">center</item>
-        <item name="android:paddingVertical">8dp</item>
-    </style>
-
-    <style name="FatoraCategoryIcon">
-        <item name="android:layout_width">30dp</item>
-        <item name="android:layout_height">30dp</item>
-        <item name="android:scaleType">fitCenter</item>
-    </style>
-
-    <style name="FatoraCategoryLabel">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">8dp</item>
-        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
-        <item name="android:textSize">11sp</item>
+        <item name="android:textSize">15sp</item>
     </style>
 
     <!-- Card options dialog rows -->
     <style name="CardOptionRow">
         <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">60dp</item>
+        <item name="android:layout_height">66dp</item>
         <item name="android:orientation">horizontal</item>
         <item name="android:gravity">center_vertical</item>
-        <item name="android:paddingHorizontal">6dp</item>
+        <item name="android:paddingHorizontal">0dp</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
-        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:stateListAnimator">@animator/button_press</item>
     </style>
 
     <style name="CardOptionIcon">
@@ -134,7 +91,7 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">18sp</item>
         <item name="android:textStyle">bold</item>
     </style>
 
@@ -142,7 +99,7 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:textSize">15sp</item>
     </style>
 
     <style name="CardOptionChevron">
@@ -153,32 +110,84 @@
         <item name="android:alpha">0.5</item>
     </style>
 
-    <!-- Home shortcuts: a plain icon and a label, no tile behind them. -->
-    <style name="HomeShortcut">
+    <!-- Home money tiles: icon top, label bottom, one enamel colour each. -->
+    <style name="HomeTile">
         <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_height">104dp</item>
         <item name="android:layout_weight">1</item>
         <item name="android:orientation">vertical</item>
-        <item name="android:gravity">center</item>
+        <item name="android:padding">14dp</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
-        <item name="android:paddingVertical">8dp</item>
-        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
     </style>
 
-    <style name="HomeShortcutIcon">
-        <item name="android:layout_width">38dp</item>
-        <item name="android:layout_height">38dp</item>
-        <item name="android:scaleType">fitCenter</item>
-        <item name="tint">?attr/colorOnSurface</item>
+    <style name="HomeTileIcon">
+        <item name="android:layout_width">28dp</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:scaleType">fitStart</item>
+        <item name="android:contentDescription">@null</item>
+        <item name="android:layout_marginBottom">18dp</item>
     </style>
 
-    <style name="HomeShortcutLabel">
+    <style name="HomeTileLabel">
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="HomeWideTile">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">58dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:background">@drawable/card_type_bg</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <!-- Section heading on forms and Profile: sentence case, ink, no caps. -->
+    <style name="FormHeading">
+        <item name="android:textAlignment">viewStart</item>
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">10dp</item>
-        <item name="android:textAppearance">?attr/textAppearanceLabelMedium</item>
-        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+        <item name="android:layout_marginBottom">10dp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Small tappable choice (quick amounts, transfer reasons). -->
+    <style name="ChoicePill">
+        <item name="android:background">@drawable/chip_tab_unselected</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:stateListAnimator">@animator/button_press</item>
+    </style>
+
+    <style name="ProfileRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">68dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingHorizontal">24dp</item>
+    </style>
+
+    <style name="ProfileRowIcon">
+        <item name="android:layout_width">24dp</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:layout_marginEnd">18dp</item>
+        <item name="android:contentDescription">@null</item>
     </style>
 
     <!-- Floating bottom-nav item -->
@@ -303,5 +312,17 @@
         <item name="android:textSize">28sp</item>
         <item name="android:fontFamily">sans-serif</item>
     </style>
-    
+
+    <!-- Bottom sheets reach the bottom edge, with no strip of another colour under them. -->
+    <style name="EnamelSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="enableEdgeToEdge">true</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="bottomSheetStyle">@style/EnamelSheet.Body</item>
+    </style>
+    <style name="EnamelSheet.Body" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="paddingBottomSystemWindowInsets">false</item>
+        <item name="android:background">@android:color/transparent</item>
+        <item name="backgroundTint">@android:color/transparent</item>
+    </style>
 </resources>

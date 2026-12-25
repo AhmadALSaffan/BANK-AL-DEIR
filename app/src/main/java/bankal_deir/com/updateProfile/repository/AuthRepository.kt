@@ -40,6 +40,8 @@ class AuthRepository {
             }.addOnFailureListener {
                 onResult(null)
             }
+        }.addOnFailureListener {
+            onResult(null)
         }
     }
 }

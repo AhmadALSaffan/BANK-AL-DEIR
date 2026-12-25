@@ -11,6 +11,7 @@ import java.security.KeyStore
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        bankal_deir.com.common.Motion.install(this)
 
         // Delete corrupted Firebase reCAPTCHA keystore entries (fixes "KeysetManager failed")
         try {

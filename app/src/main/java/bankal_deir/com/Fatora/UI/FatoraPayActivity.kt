@@ -3,11 +3,11 @@ package bankal_deir.com.Fatora.UI
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import bankal_deir.com.R
+import bankal_deir.com.common.padForBarsAndKeyboard
 
 class FatoraPayActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -15,11 +15,7 @@ class FatoraPayActivity : AppCompatActivity() {
         enableEdgeToEdge()
         hideSystemBars()
         setContentView(R.layout.activity_fatora_pay)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
+        padForBarsAndKeyboard(findViewById(R.id.main))
 
         // So OTP codes can be delivered as notifications.
         bankal_deir.com.common.OtpGate.ensurePermission(this)
@@ -28,10 +24,21 @@ class FatoraPayActivity : AppCompatActivity() {
         val navHost = supportFragmentManager
             .findFragmentById(R.id.nav_host_fragment) as androidx.navigation.fragment.NavHostFragment
         val navController = navHost.navController
+        // Opened from a tile on the Bills tab: start on that page, so Back returns to the tab.
+        val start = intent.getIntExtra(START, 0)
+        if (start != 0 && savedInstanceState == null) {
+            navController.graph = navController.navInflater.inflate(R.navigation.fatora_nav_graph)
+                .apply { setStartDestination(start) }
+        }
         findViewById<android.widget.ImageView>(R.id.btnBack).setOnClickListener {
             if (!navController.popBackStack()) finish()
         }
     }
+
+    companion object {
+        const val START = "start"
+    }
+
     private fun hideSystemBars() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)

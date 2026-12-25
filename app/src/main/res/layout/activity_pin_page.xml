@@ -15,6 +15,8 @@
         android:layout_marginTop="80dp"
         android:text="Enter your PIN"
         android:textAppearance="?attr/textAppearanceHeadlineSmall"
+        android:textSize="28sp"
+        android:textStyle="bold"
         android:textColor="?attr/colorOnSurface"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -105,6 +107,7 @@
 
     <GridLayout
         android:id="@+id/number_pad"
+        android:layoutDirection="ltr"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="24dp"
@@ -127,10 +130,18 @@
         <com.google.android.material.button.MaterialButton android:id="@+id/btn8" style="@style/KeypadButton" android:text="8" />
         <com.google.android.material.button.MaterialButton android:id="@+id/btn9" style="@style/KeypadButton" android:text="9" />
 
-        <!-- Empty cell keeps 0 centred under 8 -->
-        <Space
-            android:layout_width="84dp"
-            android:layout_height="84dp" />
+        <!-- Invisible until fingerprint is turned on, so 0 stays centred under 8 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnFingerprint"
+            style="@style/KeypadButton"
+            android:contentDescription="Unlock with fingerprint"
+            android:padding="0dp"
+            android:visibility="invisible"
+            app:icon="@drawable/ic_fingerprint"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="36dp"
+            app:iconTint="?attr/colorPrimary" />
 
         <com.google.android.material.button.MaterialButton android:id="@+id/btn0" style="@style/KeypadButton" android:text="0" />
 

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Flat colours for the bridge illustration, so one drawing serves several plaques. -->
+    <declare-styleable name="BridgeSceneView">
+        <attr name="sceneField" format="color" />
+        <attr name="sceneFar" format="color" />
+        <attr name="sceneWater" format="color" />
+        <attr name="sceneLine" format="color" />
+        <attr name="sceneRipple" format="color" />
+        <attr name="sceneSun" format="color" />
+        <!-- Share of the height, from the top, that stays empty sky for text. -->
+        <attr name="sceneHorizon" format="float" />
+        <!-- Draws the bridge larger for a tall scene. -->
+        <attr name="sceneScale" format="float" />
+    </declare-styleable>
+
+    <declare-styleable name="CardPagerDots">
+        <attr name="dotActive" format="color" />
+        <attr name="dotRest" format="color" />
+    </declare-styleable>
+
+    <declare-styleable name="TicketLayout">
+        <!-- Child whose top edge is the tear line. -->
+        <attr name="ticketStub" format="reference" />
+        <attr name="ticketField" format="color" />
+        <attr name="ticketStubField" format="color" />
+    </declare-styleable>
+
+    <declare-styleable name="CodeField">
+        <!-- Show dots instead of digits, for PINs. -->
+        <attr name="codeMasked" format="boolean" />
+    </declare-styleable>
+</resources>

@@ -1,254 +1,182 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?android:attr/colorBackground"
-    tools:context=".ShowTransaction.ShowTransaction">
+    tools:context=".ShowTransaction.ShowTransaction"
+    android:orientation="vertical">
 
-    <!-- Top bar -->
-    <ImageView
-        android:id="@+id/btnBackShow"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="46dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Back"
-        android:padding="10dp"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:srcCompat="@drawable/back"
-        app:tint="?attr/colorOnSurface" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="12dp"
+        android:orientation="horizontal">
+        <ImageView
+            android:id="@+id/btnBackShow"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="Back"
+            android:padding="12dp"
+            android:src="@drawable/back"
+            app:tint="?attr/colorOnSurface" />
 
-    <TextView
-        android:id="@+id/screenTitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:text="Receipt"
-        android:textAppearance="?attr/textAppearanceTitleLarge"
-        android:textColor="?attr/colorOnSurface"
-        app:layout_constraintBottom_toBottomOf="@id/btnBackShow"
-        app:layout_constraintStart_toEndOf="@id/btnBackShow"
-        app:layout_constraintTop_toTopOf="@id/btnBackShow" />
+        <TextView
+            android:id="@+id/receiptTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:text="Receipt"
+            android:textAlignment="viewStart"
+            android:textAppearance="?attr/textAppearanceTitleLarge"
+            android:textColor="?attr/colorOnSurface" />
+    </LinearLayout>
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:fillViewport="true"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/btnBackShow">
-
-        <LinearLayout
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingBottom="24dp">
+        <bankal_deir.com.common.TicketLayout
+            android:id="@+id/ticket"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingBottom="40dp">
-
-            <!-- Success animation + amount -->
-            <com.airbnb.lottie.LottieAnimationView
-                android:id="@+id/successAnim"
-                android:layout_width="104dp"
-                android:layout_height="104dp"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="24dp"
-                app:lottie_autoPlay="true"
-                app:lottie_loop="false"
-                app:lottie_rawRes="@raw/success" />
-
-            <TextView
-                android:id="@+id/txtAmount"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="4dp"
-                android:text="+$00.00"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="40sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/typeTransactionTxt"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/back_plp"
-                android:gravity="center"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="5dp"
-                android:text="Google Pay Top-up"
-                android:textColor="#AAFFD6"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <com.google.android.material.divider.MaterialDivider
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="24dp"
-                android:layout_marginTop="28dp" />
-
-            <!-- Details as a flat key/value list -->
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="8dp"
+            app:ticketField="@color/enamel_oxblood"
+            app:ticketStub="@id/stub"
+            app:ticketStubField="@color/md_theme_surfaceContainerLowest">
+            <!-- What happened -->
             <LinearLayout
-                android:id="@+id/detailsList"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="24dp"
-                android:layout_marginTop="20dp"
+                android:gravity="center_horizontal"
+                android:paddingHorizontal="20dp"
+                android:paddingTop="26dp"
+                android:paddingBottom="28dp"
                 android:orientation="vertical">
-
-                <!-- Transaction number -->
+                <ImageView
+                    android:id="@+id/typeIcon"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:scaleType="fitCenter"
+                    android:contentDescription="@null" />
                 <TextView
-                    android:id="@+id/textView27"
-                    android:layout_width="match_parent"
+                    android:id="@+id/typeTransactionTxt"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Transaction number"
-                    android:textAppearance="?attr/textAppearanceLabelMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/transactionNShow"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:fontFamily="monospace"
-                        android:text="PLP-000-000-000-0000-0000"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textSize="15sp" />
-
-                    <ImageView
-                        android:id="@+id/CopyTransaction"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="Copy"
-                        android:padding="9dp"
-                        app:srcCompat="@drawable/copy"
-                        app:tint="?attr/colorPrimary" />
-                </LinearLayout>
-
-                <com.google.android.material.divider.MaterialDivider
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginVertical="18dp" />
-
-                <!-- Date -->
+                    android:layout_marginTop="12dp"
+                    android:textColor="@color/porcelain_bright"
+                    android:textSize="18sp" />
                 <TextView
-                    android:id="@+id/text1111"
-                    android:layout_width="match_parent"
+                    android:id="@+id/txtAmount"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Date and time"
-                    android:textAppearance="?attr/textAppearanceLabelMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/porcelain_bright"
+                    android:textDirection="ltr"
+                    android:textSize="46sp"
+                    android:textStyle="bold" />
                 <TextView
                     android:id="@+id/DateShow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Feb 4, 2026 at 2:30 AM"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="16sp" />
-
-                <com.google.android.material.divider.MaterialDivider
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginVertical="18dp" />
-
-                <!-- From -->
-                <TextView
-                    android:id="@+id/fromOrWalletTxt"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="From"
-                    android:textAppearance="?attr/textAppearanceLabelMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-
-                <TextView
-                    android:id="@+id/FromShow"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:gravity="center_vertical"
-                    android:text="Google Pay"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="16sp" />
+                    android:textColor="@color/porcelain_dim"
+                    android:textDirection="ltr"
+                    android:textSize="15sp" />
+            </LinearLayout>
 
-                <com.google.android.material.divider.MaterialDivider
+            <!-- Tear-off stub -->
+            <LinearLayout
+                android:id="@+id/stub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="20dp"
+                android:paddingTop="20dp"
+                android:paddingBottom="10dp"
+                android:orientation="vertical">
+                <!-- Rows are added in code: only what this payment really has -->
+                <LinearLayout
+                    android:id="@+id/detailsList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginVertical="18dp" />
-
-                <!-- To -->
-                <TextView
-                    android:id="@+id/toWallet"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="To wallet"
-                    android:textAppearance="?attr/textAppearanceLabelMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-
-                <TextView
-                    android:id="@+id/toWalletShow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="WAL-8F42B1C3"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="16sp" />
-
-                <com.google.android.material.divider.MaterialDivider
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginVertical="18dp" />
-
-                <!-- Status -->
+                    android:orientation="vertical" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:minHeight="56dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/textView42"
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Status"
-                        android:textAppearance="?attr/textAppearanceLabelMedium"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
-
-                    <View
-                        android:layout_width="7dp"
-                        android:layout_height="7dp"
-                        android:layout_marginEnd="7dp"
-                        android:background="@drawable/pin_circle_filled" />
-
-                    <TextView
-                        android:id="@+id/textView46"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Completed"
-                        android:textColor="?attr/colorPrimary"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Transaction number"
+                            android:textAlignment="viewStart"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="14sp" />
+                        <TextView
+                            android:id="@+id/transactionNShow"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textAlignment="viewStart"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textDirection="ltr"
+                            android:textSize="16sp" />
+                    </LinearLayout>
+                    <ImageView
+                        android:id="@+id/CopyTransaction"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:contentDescription="Copy transaction number"
+                        android:padding="13dp"
+                        android:src="@drawable/copy"
+                        app:tint="?attr/colorPrimary" />
                 </LinearLayout>
-
             </LinearLayout>
-
-        </LinearLayout>
+        </bankal_deir.com.common.TicketLayout>
     </ScrollView>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnShareReceipt"
+        style="@style/Widget.BankALDeir.Button.Outlined"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginBottom="8dp"
+        android:text="Share receipt"
+        android:textColor="?attr/colorOnSurface"
+        app:icon="@drawable/ic_share"
+        app:iconGravity="textStart"
+        app:iconTint="?attr/colorOnSurface" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnDoneReceipt"
+        style="@style/Widget.BankALDeir.Button"
+        android:layout_width="match_parent"
+        android:layout_height="58dp"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginBottom="8dp"
+        android:text="Done"
+        android:visibility="gone" />
+
+    <Space
+        android:layout_width="match_parent"
+        android:layout_height="12dp" />
+</LinearLayout>

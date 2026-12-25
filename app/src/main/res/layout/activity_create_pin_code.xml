@@ -15,6 +15,8 @@
         android:layout_marginTop="80dp"
         android:text="Choose a PIN"
         android:textAppearance="?attr/textAppearanceHeadlineSmall"
+        android:textSize="28sp"
+        android:textStyle="bold"
         android:textColor="?attr/colorOnSurface"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -27,7 +29,7 @@
         android:layout_marginTop="8dp"
         android:layout_marginHorizontal="40dp"
         android:gravity="center"
-        android:text="You'll use these 4 digits every time you open the app."
+        android:text="You'll use it to open the app."
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:textColor="?attr/colorOnSurfaceVariant"
         app:layout_constraintEnd_toEndOf="parent"
@@ -105,6 +107,7 @@
 
     <GridLayout
         android:id="@+id/number_pad"
+        android:layoutDirection="ltr"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="36dp"

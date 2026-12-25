@@ -1,33 +1,41 @@
 package bankal_deir.com.sendmoney
 
-import android.app.Dialog
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.util.Log
+import android.view.ContextThemeWrapper
+import android.view.Gravity
 import android.view.View
-import android.view.Window
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import bankal_deir.com.home.MainPage
+import androidx.core.widget.doAfterTextChanged
 import bankal_deir.com.R
+import bankal_deir.com.Fatora.Data.PaymentTransaction
+import bankal_deir.com.ShowTransaction.ShowTransaction
+import bankal_deir.com.common.openSheet
+import bankal_deir.com.common.Motion
+import bankal_deir.com.common.acceptMoneyOnly
+import bankal_deir.com.common.focusFrom
+import bankal_deir.com.common.padForBarsAndKeyboard
+import bankal_deir.com.common.setChosen
 import bankal_deir.com.databinding.ActivitySendMoneyBinding
+import bankal_deir.com.databinding.SheetConfirmSendBinding
+import bankal_deir.com.home.MainPage
+import bankal_deir.com.scanner.CustomCaptureActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
-import com.google.firebase.database.DatabaseReference
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -35,283 +43,378 @@ import java.util.Locale
 class sendMoney : AppCompatActivity() {
     private lateinit var binding: ActivitySendMoneyBinding
     private lateinit var mAuth: FirebaseAuth
-    private lateinit var databaseReference: DatabaseReference
     private var selectedReason = ""
+    private var ownWalletId = ""
+    private var balance: Double? = null
+
+    /** Who [account] belongs to, as far as we have looked it up. */
+    private class Recipient(val account: String, val walletId: String, val name: String)
+
+    private var recipient: Recipient? = null
+    private val lookUpWhileTyping = Runnable { previewRecipient() }
+
+    private val scanner = registerForActivityResult(ScanContract()) { result ->
+        val code = result.contents ?: return@registerForActivityResult
+        if (code.startsWith("ACC")) binding.edtAcountNumberWallet.setText(code)
+        else showError("That isn't a Bank Al-Deir code.")
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         mAuth = FirebaseAuth.getInstance()
-        databaseReference = FirebaseDatabase.getInstance().reference
         binding = ActivitySendMoneyBinding.inflate(layoutInflater)
         hideSystemBars()
         setContentView(binding.root)
-        val reasons = listOf(
-            "Personal expenses", "Family and friends expenses",
-            "Tuition fees", "Individual", "Other"
-        )
-        binding.reasonSelector.setOnClickListener { showReasonSheet(reasons) }
 
+        padForBarsAndKeyboard(binding.root)
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
-            val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime())
-            val systemBarsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+        setUpAmount()
+        setUpRecipient()
+        setUpReasons()
+        loadBalance()
 
-            v.setPadding(
-                systemBarsInsets.left,
-                systemBarsInsets.top,
-                systemBarsInsets.right,
-                imeInsets.bottom
-            )
-            insets
-        }
-
-
-        readDataUser()
-
-        binding.btnSendMoney.setOnClickListener {
-            val receiverAccountNumber = binding.edtAcountNumberWallet.text.toString().trim()
-            val amountText = binding.edtAmount.text.toString().trim()
-
-            Log.d("SendMoney", "Searching for account number: '$receiverAccountNumber'")
-
-            if (receiverAccountNumber.isEmpty() || amountText.isEmpty()) {
-                Toast.makeText(this, " Please enter account number and amount", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            val amount = amountText.toDoubleOrNull()
-            if (amount == null || amount <= 0) {
-                Toast.makeText(this, " Please enter a valid amount", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            val uid = mAuth.currentUser?.uid ?: run {
-                Toast.makeText(this, " User not authenticated", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            val progressDialog = Dialog(this)
-            progressDialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-            progressDialog.setCancelable(false)
-            progressDialog.setContentView(R.layout.progress)
-            progressDialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            progressDialog.show()
-
-            val senderUserRef = FirebaseDatabase.getInstance().getReference("users").child(uid)
-            senderUserRef.child("walletId").get().addOnSuccessListener { senderSnapshot ->
-                val senderWID = senderSnapshot.value?.toString() ?: ""
-                if (senderWID.isEmpty()) {
-                    Toast.makeText(this, " Sender wallet not found", Toast.LENGTH_SHORT).show()
-                    return@addOnSuccessListener
-                }
-
-
-                findReceiverByAccountNumber(receiverAccountNumber) { receiverWID ->
-                    if (receiverWID.isNotEmpty()) {
-                        if (senderWID == receiverWID) {
-                            progressDialog.dismiss()
-                            Toast.makeText(this, " You cannot send money to yourself", Toast.LENGTH_SHORT).show()
-                            return@findReceiverByAccountNumber
-                        }
-                        val reason = selectedReason
-                        val notes = binding.edtNotes.text.toString().trim()
-                        transferMoney(senderWID, receiverWID, amount, reason, notes, progressDialog) { transactionNumberStr ->
-                            progressDialog.dismiss()
-                            val dialog = Dialog(this)
-                            dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-                            dialog.setCancelable(false)
-                            dialog.setContentView(R.layout.done)
-                            dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-                            dialog.window?.setLayout(
-                                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-                                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-                            )
-                            dialog.show()
-
-                            val transactionNumber = dialog.findViewById<TextView>(R.id.transactionNumber)
-                            val finalAmount = dialog.findViewById<TextView>(R.id.finalAmount)
-                            val txtDate = dialog.findViewById<TextView>(R.id.txtDate)
-                            val btnOk = dialog.findViewById<Button>(R.id.btnOk)
-
-                            val historyRef = FirebaseDatabase.getInstance().getReference("history")
-
-                            historyRef.child(transactionNumberStr)
-                                .addListenerForSingleValueEvent(object : ValueEventListener {
-                                    override fun onDataChange(snapshot: DataSnapshot) {
-                                        val transactionNumberVal = snapshot.child("transactionNumber").getValue(String::class.java) ?: ""
-                                        val amountVal = snapshot.child("amount").getValue(Double::class.java) ?: 0.0
-                                        val receiverWalletVal = snapshot.child("receiverWalletID").getValue(String::class.java) ?: ""
-                                        val dateVal = snapshot.child("date").getValue(String::class.java) ?: ""
-                                        transactionNumber?.text = transactionNumberVal
-                                        finalAmount?.text = amountVal.toString() + "$"
-                                        txtDate?.text = dateVal
-                                    }
-                                    override fun onCancelled(error: DatabaseError) {
-                                        dialog.dismiss()
-                                        Toast.makeText(this@sendMoney, "Failed to read transaction: ${error.message}", Toast.LENGTH_SHORT).show()
-                                    }
-                                })
-
-                            btnOk?.setOnClickListener {
-                                val intent = Intent(this, MainPage::class.java)
-                                intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                                startActivity(intent)
-                                finish()
-                            }
-                        }
-                    } else {
-                        progressDialog.dismiss()
-                        Toast.makeText(this, " Receiver not found", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }.addOnFailureListener {
-                Log.e("SendMoney", "Failed to fetch sender: ${it.message}")
-                Toast.makeText(this, " Failed to fetch sender: ${it.message}", Toast.LENGTH_SHORT).show()
-            }
-        }
-
-        val goBack = {
-            val intent = Intent(this, MainPage::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            startActivity(intent)
-        }
-        binding.btnCancel.setOnClickListener { goBack() }
+        binding.btnSendMoney.setOnClickListener { review() }
         binding.imageView8.setOnClickListener { goBack() }
+
+        if (savedInstanceState == null) {
+            intent.getStringExtra("account_number")?.let { binding.edtAcountNumberWallet.setText(it) }
+        }
     }
 
-    private fun findReceiverByAccountNumber(accountNumber: String, callback: (String) -> Unit) {
-        val usersRef = FirebaseDatabase.getInstance().getReference("users")
-        usersRef.orderByChild("accountNumber").equalTo(accountNumber).get()
-            .addOnSuccessListener { receiverSnap ->
-                if (receiverSnap.exists()) {
-                    Log.d("SendMoney", "Found receiver using orderByChild")
-                    for (child in receiverSnap.children) {
-                        val receiverWID = child.child("walletId").value?.toString() ?: ""
-                        if (receiverWID.isNotEmpty()) {
-                            callback(receiverWID)
-                            return@addOnSuccessListener
-                        }
+    private fun goBack() {
+        // Opened from a notification or scan with nothing underneath: land on Home.
+        if (isTaskRoot) startActivity(Intent(this, MainPage::class.java))
+        finish()
+    }
+
+    // ── Amount ───────────────────────────────────────────────────────────────
+
+    private fun amount(): Double = binding.edtAmount.text.toString().toDoubleOrNull() ?: 0.0
+
+    private fun setUpAmount() {
+        binding.edtAmount.acceptMoneyOnly()
+        binding.edtAmount.focusFrom(binding.amountPlaque, this)
+        binding.edtAmount.doAfterTextChanged { refresh() }
+
+        listOf(10.0, 50.0, 100.0, null).forEachIndexed { i, preset ->
+            val pill = pill(if (preset == null) "All" else "$${preset.toInt()}") {
+                val value = preset ?: balance ?: return@pill
+                val text = if (value % 1.0 == 0.0) value.toLong().toString()
+                else String.format(Locale.US, "%.2f", value)
+                binding.edtAmount.setText(text)
+                binding.edtAmount.setSelection(binding.edtAmount.text.length)
+            }
+            binding.quickAmounts.addView(
+                pill,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (i > 0) marginStart = dp(8)
+                }
+            )
+        }
+    }
+
+    /** Keeps the button and the balance line in step with what has been typed. */
+    private fun refresh() {
+        hideError()
+        val amount = amount()
+        binding.btnSendMoney.text = if (amount > 0) "Review ${Motion.money(amount)}" else "Review"
+        val tooMuch = balance.let { it != null && amount > it }
+        binding.txtBalanceNote.text = if (tooMuch) "available, not enough" else "available"
+        val tone = ContextCompat.getColor(this, if (tooMuch) R.color.enamel_brass_light else R.color.porcelain_dim)
+        binding.txtBalance.setTextColor(tone)
+        binding.txtBalanceNote.setTextColor(tone)
+    }
+
+    // ── Recipient ────────────────────────────────────────────────────────────
+
+    private fun typedAccount() = binding.edtAcountNumberWallet.text.toString().trim()
+
+    private fun setUpRecipient() {
+        binding.btnScan.setOnClickListener {
+            scanner.launch(
+                ScanOptions()
+                    .setPrompt("Scan their code")
+                    .setOrientationLocked(true)
+                    .setBeepEnabled(false)
+                    .setCaptureActivity(CustomCaptureActivity::class.java)
+            )
+        }
+        binding.edtAcountNumberWallet.doAfterTextChanged {
+            hideError()
+            if (recipient?.account != typedAccount()) {
+                recipient = null
+                binding.recipientRow.visibility = View.GONE
+            }
+            binding.root.removeCallbacks(lookUpWhileTyping)
+            if (typedAccount().length >= MIN_ACCOUNT_LENGTH) {
+                binding.root.postDelayed(lookUpWhileTyping, 450)
+            }
+        }
+    }
+
+    private fun previewRecipient() {
+        val account = typedAccount()
+        if (recipient?.account == account) return
+        queryRecipient(account) { found, _ ->
+            if (found != null && account == typedAccount()) showRecipient(found)
+        }
+    }
+
+    private fun showRecipient(found: Recipient) {
+        recipient = found
+        binding.recipientName.text = found.name
+        binding.recipientInitials.text =
+            found.name.split(" ").filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1) }
+        Motion.reveal(binding.recipientRow)
+    }
+
+    /** Looks an account up by number. The flag says whether the lookup itself failed. */
+    private fun queryRecipient(account: String, onResult: (Recipient?, Boolean) -> Unit) {
+        FirebaseDatabase.getInstance().getReference("users")
+            .orderByChild("accountNumber").equalTo(account).get()
+            .addOnSuccessListener { snapshot ->
+                if (isDestroyed) return@addOnSuccessListener
+                onResult(snapshot.children.firstNotNullOfOrNull { recipientFrom(it, account) }, false)
+            }
+            .addOnFailureListener { if (!isDestroyed) onResult(null, true) }
+    }
+
+    private fun findRecipient(account: String, onResult: (Recipient?) -> Unit) {
+        queryRecipient(account) { found, _ ->
+            if (found != null) onResult(found) else findRecipientManually(account, onResult)
+        }
+    }
+
+    /** Fallback for account numbers stored with stray spaces, or when the query is refused. */
+    private fun findRecipientManually(account: String, onResult: (Recipient?) -> Unit) {
+        FirebaseDatabase.getInstance().getReference("users")
+            .addListenerForSingleValueEvent(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    if (isDestroyed) return
+                    onResult(
+                        snapshot.children
+                            .filter { it.child("accountNumber").value?.toString()?.trim() == account }
+                            .firstNotNullOfOrNull { recipientFrom(it, account) }
+                    )
+                }
+
+                override fun onCancelled(error: DatabaseError) {
+                    Log.e("SendMoney", "Recipient search refused: ${error.message}")
+                    if (!isDestroyed) onResult(null)
+                }
+            })
+    }
+
+    /** Shows "Sara K.", enough to recognise the right person without giving out a full name. */
+    private fun recipientFrom(user: DataSnapshot, account: String): Recipient? {
+        val walletId = user.child("walletId").value?.toString().orEmpty()
+        if (walletId.isEmpty()) return null
+        val first = user.child("firstName").value?.toString().orEmpty().trim()
+        val last = user.child("lastName").value?.toString().orEmpty().trim()
+        val name = listOf(first, if (last.isEmpty()) "" else "${last.take(1)}.")
+            .filter { it.isNotEmpty() }.joinToString(" ")
+        return Recipient(account, walletId, name.ifEmpty { "Bank Al-Deir account" })
+    }
+
+    // ── Reason ───────────────────────────────────────────────────────────────
+
+    private fun setUpReasons() {
+        val pills = mutableListOf<TextView>()
+        listOf(
+            "Personal expenses", "Family and friends expenses", "Tuition fees", "Individual", "Other"
+        ).forEach { reason ->
+            val pill = pill(reason) {
+                // Tapping the chosen one again clears it: the reason is optional.
+                selectedReason = if (selectedReason == reason) "" else reason
+                pills.forEach { it.setChosen(it.text == selectedReason) }
+            }
+            pills += pill
+            binding.reasonChips.addView(pill)
+        }
+    }
+
+    private fun pill(label: String, onClick: () -> Unit): TextView =
+        TextView(ContextThemeWrapper(this, R.style.ChoicePill), null, 0, R.style.ChoicePill).apply {
+            text = label
+            gravity = Gravity.CENTER
+            setOnClickListener { onClick() }
+        }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    // ── Review and send ──────────────────────────────────────────────────────
+
+    private fun review() {
+        val account = typedAccount()
+        val amount = amount()
+        val available = balance
+        when {
+            amount <= 0 -> return refuse("Enter an amount to send.", binding.amountRow)
+            available != null && amount > available ->
+                return refuse("That's more than your balance.", binding.amountRow)
+            account.isEmpty() -> return refuse("Enter the account you're sending to.", binding.recipientField)
+        }
+        recipient?.takeIf { it.account == account }?.let { return openConfirm(it, amount) }
+
+        setChecking(true)
+        findRecipient(account) { found ->
+            setChecking(false)
+            if (found == null) {
+                refuse("No account with that number.", binding.recipientField)
+            } else {
+                showRecipient(found)
+                openConfirm(found, amount)
+            }
+        }
+    }
+
+    private fun setChecking(checking: Boolean) {
+        binding.btnSendMoney.isEnabled = !checking
+        if (checking) binding.btnSendMoney.text = "Checking account…" else refresh()
+    }
+
+    private fun openConfirm(to: Recipient, amount: Double) {
+        if (to.walletId == ownWalletId) {
+            refuse("That's your own account.", binding.recipientField)
+            return
+        }
+        WindowCompat.getInsetsController(window, binding.root).hide(WindowInsetsCompat.Type.ime())
+
+        val note = binding.edtNotes.text.toString().trim()
+        val view = SheetConfirmSendBinding.inflate(layoutInflater)
+        val sheet = openSheet(view.root)
+        view.confirmAmount.text = Motion.money(amount)
+        view.confirmName.text = "to ${to.name}"
+        view.confirmAccount.text = to.account
+        view.confirmReason.text = selectedReason
+        view.confirmReasonRow.visibility = if (selectedReason.isEmpty()) View.GONE else View.VISIBLE
+        view.confirmNote.text = note
+        view.confirmNoteRow.visibility = if (note.isEmpty()) View.GONE else View.VISIBLE
+        view.confirmLeft.text = balance?.let { Motion.money(it - amount) }.orEmpty()
+        view.confirmLeftRow.visibility = if (balance == null) View.GONE else View.VISIBLE
+        view.btnConfirmSend.text = "Send ${Motion.money(amount)}"
+        view.btnConfirmBack.setOnClickListener { sheet.dismiss() }
+
+        fun sending(busy: Boolean) {
+            sheet.setCancelable(!busy)
+            view.btnConfirmSend.isEnabled = !busy
+            view.btnConfirmBack.isEnabled = !busy
+            view.btnConfirmSend.text = if (busy) "Sending…" else "Try again"
+        }
+
+        view.btnConfirmSend.setOnClickListener {
+            view.confirmError.visibility = View.GONE
+            sending(true)
+            withOwnWallet { ownId ->
+                val fail = { message: String ->
+                    sending(false)
+                    view.confirmError.text = message
+                    view.confirmError.visibility = View.VISIBLE
+                    Motion.shake(view.confirmError)
+                }
+                when (ownId) {
+                    null -> fail("Your wallet couldn't be reached. Nothing was sent.")
+                    to.walletId -> fail("That's your own account.")
+                    else -> transferMoney(ownId, to.walletId, amount, selectedReason, note, fail) { number, date ->
+                        sheet.dismiss()
+                        startActivity(
+                            ShowTransaction.intent(
+                                this,
+                                PaymentTransaction(
+                                    transactionNumber = number, senderUserId = mAuth.uid.orEmpty(),
+                                    senderWalletID = ownId, receiverWalletID = to.walletId,
+                                    amount = amount, date = date, transactionType = "SYP",
+                                    reason = selectedReason, notes = note
+                                ),
+                                justPaid = true
+                            )
+                        )
+                        finish()
                     }
-                    callback("")
-                } else {
-                    findReceiverManually(accountNumber, callback)
                 }
             }
-            .addOnFailureListener {
-                findReceiverManually(accountNumber, callback)
-            }
-    }
-
-    private fun findReceiverManually(accountNumber: String, callback: (String) -> Unit) {
-        val usersRef = FirebaseDatabase.getInstance().getReference("users")
-        usersRef.addListenerForSingleValueEvent(object : ValueEventListener {
-            override fun onDataChange(snapshot: DataSnapshot) {
-                for (child in snapshot.children) {
-                    val userAccountNumber = child.child("accountNumber").value?.toString()?.trim() ?: ""
-                    if (userAccountNumber == accountNumber) {
-                        val walletId = child.child("walletId").value?.toString() ?: ""
-                        if (walletId.isNotEmpty()) {
-                            callback(walletId)
-                            return
-                        }
-                    }
-                }
-                callback("")
-            }
-
-            override fun onCancelled(error: DatabaseError) {
-                Log.e("SendMoney", "Manual search cancelled: ${error.message}")
-                callback("")
-            }
-        })
-    }
-
-    fun readDataUser() {
-        val userID = mAuth.uid ?: return
-        databaseReference = FirebaseDatabase.getInstance().getReference("users")
-        databaseReference.child(userID).get().addOnSuccessListener {
-            val wallet = it.child("walletId").value?.toString() ?: ""
-            if (wallet.isNotEmpty()) readBalance(wallet)
         }
     }
 
-    fun readBalance(walletId: String) {
-        databaseReference = FirebaseDatabase.getInstance().getReference("wallets")
-        databaseReference.child(walletId).get().addOnSuccessListener {
-            val balance = it.child("Balance").value?.toString() ?: "0.0"
-            val balanceDouble = balance?.toString()?.toDoubleOrNull() ?: 0.0
-            val formattedBalance = "%.2f".format(balanceDouble)
-            binding.txtBalance.text = "$formattedBalance$"
-        }
+    private fun refuse(message: String, field: View) {
+        showError(message)
+        Motion.shake(field)
     }
 
-    private fun showReasonSheet(reasons: List<String>) {
-        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
-        val view = layoutInflater.inflate(R.layout.sheet_reason, null)
-        val container = view.findViewById<android.widget.LinearLayout>(R.id.reasonContainer)
+    private fun showError(message: String) {
+        binding.txtSendError.text = message
+        Motion.reveal(binding.txtSendError)
+    }
 
-        reasons.forEach { reason ->
-            val row = layoutInflater.inflate(R.layout.item_reason_row, container, false)
-            row.findViewById<TextView>(R.id.reasonText).text = reason
-            row.findViewById<View>(R.id.reasonCheck).visibility =
-                if (reason == selectedReason) View.VISIBLE else View.GONE
-            row.setOnClickListener {
-                selectedReason = reason
-                binding.txtReason.text = reason
-                binding.txtReason.setTextColor(
-                    androidx.core.content.ContextCompat.getColor(this, R.color.md_theme_onSurface)
-                )
-                sheet.dismiss()
+    private fun hideError() {
+        binding.txtSendError.visibility = View.GONE
+    }
+
+    // ── Data ─────────────────────────────────────────────────────────────────
+
+    /** Passes null when the user's own wallet id can't be read. */
+    private fun withOwnWallet(onReady: (String?) -> Unit) {
+        if (ownWalletId.isNotEmpty()) return onReady(ownWalletId)
+        val uid = mAuth.uid ?: return onReady(null)
+        FirebaseDatabase.getInstance().getReference("users").child(uid).child("walletId").get()
+            .addOnSuccessListener {
+                ownWalletId = it.value?.toString().orEmpty()
+                if (!isDestroyed) onReady(ownWalletId.ifEmpty { null })
             }
-            container.addView(row)
-        }
-
-        // Chevron points up while the sheet is open, back down when it closes.
-        binding.chevronReason.animate().rotation(180f).setDuration(220).start()
-        sheet.setOnDismissListener {
-            binding.chevronReason.animate().rotation(0f).setDuration(220).start()
-        }
-
-        sheet.setContentView(view)
-        sheet.show()
+            .addOnFailureListener { if (!isDestroyed) onReady(null) }
     }
 
-    fun transferMoney(senderWalletID: String, receiverWalletID: String, amount: Double, reason: String, notes: String, progressDialog: Dialog, onSuccess: (String) -> Unit) {
-        databaseReference = FirebaseDatabase.getInstance().getReference("wallets")
-        databaseReference.child(senderWalletID).get().addOnSuccessListener { senderSnapshot ->
-            val senderBalance = senderSnapshot.child("Balance").getValue(Double::class.java) ?: 0.0
+    private fun loadBalance() = withOwnWallet { walletId ->
+        if (walletId == null) return@withOwnWallet
+        FirebaseDatabase.getInstance().getReference("wallets").child(walletId).child("Balance").get()
+            .addOnSuccessListener {
+                val value = it.value?.toString()?.toDoubleOrNull() ?: 0.0
+                balance = value
+                Motion.rollMoney(binding.txtBalance, value)
+                refresh()
+            }
+    }
+
+    private fun transferMoney(
+        senderWalletID: String,
+        receiverWalletID: String,
+        amount: Double,
+        reason: String,
+        notes: String,
+        onFailed: (String) -> Unit,
+        onSent: (String, String) -> Unit
+    ) {
+        val wallets = FirebaseDatabase.getInstance().getReference("wallets")
+        val unreachable = "Couldn't reach the bank. Nothing was sent."
+        wallets.child(senderWalletID).child("Balance").get().addOnSuccessListener { sender ->
+            val senderBalance = sender.value?.toString()?.toDoubleOrNull() ?: 0.0
             if (senderBalance < amount) {
-                progressDialog.dismiss()
-                Toast.makeText(this, "Transfer failed: Insufficient balance", Toast.LENGTH_SHORT).show()
+                onFailed("That's more than your balance.")
                 return@addOnSuccessListener
             }
-            databaseReference.child(receiverWalletID).get().addOnSuccessListener { receiverSnapshot ->
-                val receiverBalance = receiverSnapshot.child("Balance").getValue(Double::class.java) ?: 0.0
+            wallets.child(receiverWalletID).child("Balance").get().addOnSuccessListener { receiver ->
+                val receiverBalance = receiver.value?.toString()?.toDoubleOrNull() ?: 0.0
                 val updateBalances = hashMapOf<String, Any>(
-                    "$senderWalletID/Balance" to (senderBalance - amount),
-                    "$receiverWalletID/Balance" to (receiverBalance + amount)
+                    "$senderWalletID/Balance" to cents(senderBalance - amount),
+                    "$receiverWalletID/Balance" to cents(receiverBalance + amount)
                 )
-                databaseReference.updateChildren(updateBalances).addOnSuccessListener {
-                    Toast.makeText(this, " Transfer of $amount successful!", Toast.LENGTH_SHORT).show()
-                    readDataUser()
-                    val transactionNumber = saveTransactionHistory(senderWalletID, receiverWalletID, amount, reason, notes)
-                    onSuccess(transactionNumber)
-                }.addOnFailureListener {
-                    Toast.makeText(this, " Transfer failed: ${it.message}", Toast.LENGTH_SHORT).show()
-                }
-            }.addOnFailureListener {
-                Toast.makeText(this, " Failed to fetch receiver wallet: ${it.message}", Toast.LENGTH_SHORT).show()
-            }
-        }.addOnFailureListener {
-            Toast.makeText(this, " Failed to fetch sender wallet: ${it.message}", Toast.LENGTH_SHORT).show()
-        }
+                wallets.updateChildren(updateBalances).addOnSuccessListener {
+                    val date = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(Date())
+                    val number = saveTransactionHistory(senderWalletID, receiverWalletID, amount, reason, notes, date)
+                    onSent(number, date)
+                }.addOnFailureListener { onFailed("The transfer was refused. Nothing was sent.") }
+            }.addOnFailureListener { onFailed(unreachable) }
+        }.addOnFailureListener { onFailed(unreachable) }
     }
 
-    private fun saveTransactionHistory(senderWalletID: String, receiverWalletID: String, amount: Double, reason: String = "", notes: String = ""): String {
-        val historyRef = FirebaseDatabase.getInstance().getReference("history")
+    private fun cents(value: Double) = Math.round(value * 100) / 100.0
+
+    private fun saveTransactionHistory(
+        senderWalletID: String, receiverWalletID: String, amount: Double,
+        reason: String, notes: String, date: String
+    ): String {
         val transactionNumber = "SYP" + System.currentTimeMillis() + (1000..9999).random()
-        val dateFormat = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault())
-        val date = dateFormat.format(Date())
         val transactionData = mapOf(
             "transactionNumber" to transactionNumber,
             "senderWalletID" to senderWalletID,
@@ -323,17 +426,15 @@ class sendMoney : AppCompatActivity() {
             "reason" to reason,
             "notes" to notes
         )
-        historyRef.child(transactionNumber).setValue(transactionData)
+        FirebaseDatabase.getInstance().getReference("history").child(transactionNumber)
+            .setValue(transactionData)
+            .addOnFailureListener {
+                Log.e("SendMoney", "History not saved: ${it.message}")
+                Toast.makeText(applicationContext, "Sent, but it may be missing from History.", Toast.LENGTH_LONG).show()
+            }
         return transactionNumber
     }
-    override fun onResume() {
-        super.onResume()
-        val accountNumber = intent.getStringExtra("account_number")
-        val editText = binding.edtAcountNumberWallet
-        if (accountNumber != null) {
-            editText.setText(accountNumber)
-        }
-    }
+
     private fun hideSystemBars() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
@@ -341,5 +442,9 @@ class sendMoney : AppCompatActivity() {
             hide(WindowInsetsCompat.Type.navigationBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
+    }
+
+    private companion object {
+        const val MIN_ACCOUNT_LENGTH = 8
     }
 }

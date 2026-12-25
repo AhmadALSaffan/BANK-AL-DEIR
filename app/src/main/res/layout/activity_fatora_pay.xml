@@ -8,32 +8,32 @@
     android:background="?android:attr/colorBackground"
     tools:context=".Fatora.UI.FatoraPayActivity">
 
-    <!-- Top bar: back button + Fatora logo -->
     <ImageView
         android:id="@+id/btnBack"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="46dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="6dp"
         android:contentDescription="Back"
-        android:padding="10dp"
+        android:padding="12dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:srcCompat="@drawable/back"
         app:tint="?attr/colorOnSurface" />
 
-    <com.google.android.material.imageview.ShapeableImageView
+    <!-- The payment network's own mark, on a small plaque -->
+    <ImageView
         android:id="@+id/fatoraLogo"
-        android:layout_width="86dp"
-        android:layout_height="32dp"
+        android:layout_width="84dp"
+        android:layout_height="36dp"
         android:layout_marginEnd="20dp"
-        android:contentDescription="Fatora"
+        android:background="@drawable/enamel_plaque_oxblood"
+        android:contentDescription="Paid through Fatora"
+        android:padding="2dp"
         android:scaleType="centerCrop"
         app:layout_constraintBottom_toBottomOf="@id/btnBack"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@id/btnBack"
-        app:shapeAppearanceOverlay="@style/RoundSqaure"
         app:srcCompat="@drawable/fatora" />
 
     <fragment
@@ -41,6 +41,7 @@
         android:name="androidx.navigation.fragment.NavHostFragment"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:layout_marginTop="6dp"
         app:defaultNavHost="true"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

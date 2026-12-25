@@ -1,37 +1,24 @@
 package bankal_deir.com.Signup
 
-import android.R.attr.value
 import android.content.Intent
 import android.os.Bundle
-import android.text.InputType
-import android.widget.Toast
+import android.view.View
+import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.lifecycleScope
-import bankal_deir.com.Signup.OTP_Page
-import bankal_deir.com.R
+import androidx.core.widget.doAfterTextChanged
+import bankal_deir.com.Login.fullPhone
+import bankal_deir.com.Login.looksLikeEmail
+import bankal_deir.com.common.padForBarsAndKeyboard
+import bankal_deir.com.common.say
 import bankal_deir.com.databinding.ActivitySignUpBinding
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.database.DatabaseReference
-import com.google.firebase.database.FirebaseDatabase
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import androidx.lifecycle.lifecycleScope
 
-private val SignUp.phoneNumber: Any get() = value
-private val SignUp.lastName: Any get() = value
-private val SignUp.password: Any get() = value
-private val SignUp.firstName: Any get() = value
-
-// SignUp.kt
+/** Who the account is for. The account itself is only opened once the email is confirmed. */
 class SignUp : AppCompatActivity() {
     private lateinit var binding: ActivitySignUpBinding
-    private lateinit var viewModel: AuthViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,82 +26,54 @@ class SignUp : AppCompatActivity() {
         binding = ActivitySignUpBinding.inflate(layoutInflater)
         hideSystemBars()
         setContentView(binding.root)
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
-            val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime())
-            val systemBarsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+        padForBarsAndKeyboard(binding.root)
 
-            v.setPadding(
-                systemBarsInsets.left,
-                systemBarsInsets.top,
-                systemBarsInsets.right,
-                imeInsets.bottom
-            )
-            insets
-        }
-
-        viewModel = ViewModelProvider(this)[AuthViewModel::class.java]
-
-        binding.btnGoLogin.setOnClickListener { finish() }
-
-        binding.btnSignUp.setOnClickListener {
-            val email = binding.edtEmailsign.text.toString().trim()
-            val firstName = binding.edtFirstName.text.toString().trim()
-            val lastName = binding.edtLastName.text.toString().trim()
-            val phoneNumber = binding.edtPhoneCode.selectedItem?.toString()?.split(" ")?.last() ?: "+963" + binding.edtPhoneNumber.text.toString()
-            val password = binding.edtPasswordsign.text.toString()
-            val confirmPassword = binding.edtPasswordCheck.text.toString()
-
-            when {
-                email.isEmpty() || firstName.isEmpty() || lastName.isEmpty() || phoneNumber.isEmpty() || password.isEmpty() -> {
-                    Toast.makeText(this, "Please fill all fields", Toast.LENGTH_SHORT).show()
-                }
-                password != confirmPassword -> {
-                    Toast.makeText(this, "Passwords do not match", Toast.LENGTH_SHORT).show()
-                }
-                binding.edtPhoneNumber.text.toString().length != 9 -> {
-                    Toast.makeText(this, "The Phone Number Should be 9 Digits", Toast.LENGTH_SHORT).show()
-                }
-                !binding.checkBox.isChecked -> {
-                    Toast.makeText(this, "Please Check The Terms and Conditions", Toast.LENGTH_SHORT).show()
-                }
-                else -> {
-                    val intent = Intent(this, OTP_Page::class.java).apply {
-                        putExtra("email", email)
-                        putExtra("firstName", firstName)
-                        putExtra("lastName", lastName)
-                        putExtra("phoneNumber", phoneNumber)
-                        putExtra("password", password)
-                    }
-                    startActivity(intent)
-                }
-            }
-        }
-
-        viewModel.signUpState.onEach { result ->
-            when (result) {
-                is Resource.Success<*> -> {
-                    val fullPhone = binding.edtPhoneCode.selectedItem?.toString()?.split(" ")?.last() ?: "+963" + binding.edtPhoneNumber.text.toString()
-                    val intent = Intent(this, OTP_Page::class.java).apply {
-                        putExtra("email", binding.edtEmailsign.text.toString())
-                        putExtra("password", binding.edtPasswordsign.text.toString())
-                        putExtra("firstName", binding.edtFirstName.text.toString())
-                        putExtra("lastName", binding.edtLastName.text.toString())
-                        putExtra("phoneNumber", fullPhone)
-                    }
-                    startActivity(intent)
-                    finish()
-                }
-                is Resource.Error -> {
-                    Toast.makeText(this, "Sign up failed: ${result.message}", Toast.LENGTH_LONG).show()
-                }
-                Resource.Loading -> {}
-            }
-        }.launchIn(lifecycleScope)
+        listOf<TextView>(
+            binding.edtFirstName, binding.edtLastName, binding.edtEmailsign,
+            binding.edtPhoneNumber, binding.edtPasswordsign, binding.edtPasswordCheck
+        ).forEach { it.doAfterTextChanged { binding.signUpError.say(null) } }
+        binding.checkBox.setOnCheckedChangeListener { _, _ -> binding.signUpError.say(null) }
+        binding.btnBack.setOnClickListener { finish() }
+        binding.btnSignUp.setOnClickListener { next() }
     }
+
+    private fun next() {
+        val first = binding.edtFirstName.text.toString().trim()
+        val last = binding.edtLastName.text.toString().trim()
+        val email = binding.edtEmailsign.text.toString().trim()
+        val phone = fullPhone(binding.edtPhoneCode.selectedItem, binding.edtPhoneNumber.text)
+        val password = binding.edtPasswordsign.text.toString()
+        val problem: Pair<String, View>? = when {
+            first.isEmpty() -> "Enter your first name." to binding.edtFirstName
+            last.isEmpty() -> "Enter your last name." to binding.edtLastName
+            !looksLikeEmail(email) -> "Enter your email." to binding.edtEmailsign
+            phone == null -> "Enter your phone number." to (binding.edtPhoneNumber.parent as View)
+            password.length < 6 -> "Choose a password with at least 6 characters." to box(binding.edtPasswordsign)
+            password != binding.edtPasswordCheck.text.toString() ->
+                "The two passwords don't match." to box(binding.edtPasswordCheck)
+            !binding.checkBox.isChecked -> "Agree to the terms first." to binding.checkBox
+            else -> null
+        }
+        if (problem != null) {
+            // The field may be scrolled out of sight.
+            problem.second.requestRectangleOnScreen(android.graphics.Rect(0, 0, 1, problem.second.height))
+            return binding.signUpError.say(problem.first, problem.second)
+        }
+        startActivity(
+            Intent(this, OTP_Page::class.java)
+                .putExtra("email", email)
+                .putExtra("firstName", first)
+                .putExtra("lastName", last)
+                .putExtra("phoneNumber", phone)
+                .putExtra("password", password)
+        )
+    }
+
+    private fun box(password: View) = password.parent.parent as View
+
     private fun hideSystemBars() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
-        windowInsetsController.apply {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.navigationBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }

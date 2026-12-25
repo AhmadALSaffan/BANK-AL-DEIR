@@ -59,25 +59,64 @@ depth comes from the keyline and the flat colour fields, never drop shadows or g
 
 ## Motion & ripple
 
-No ripple anywhere (`colorControlHighlight` transparent). Buttons keep the
-`button_press` state-list animator. Staggered list entrances via the existing `anim/`
-layout animations.
+No ripple anywhere (`colorControlHighlight` transparent); touch is answered with movement.
+`common/Motion.kt` is the single motion language, installed once in `App`.
+
+- **Curves.** `Motion.EMPHASIZED` (0.23, 1, 0.32, 1) for anything entering or responding;
+  `page_slide` (0.32, 0.72, 0, 1) for pages. Nothing starts slowly.
+- **Every screen** staggers its sections in (18dp rise, 38ms apart) and gives every tappable
+  view the `button_press` sink. New screens get both with no code.
+- **Pages** slide over the one beneath, which drifts back and dims. Mirrored in `anim-ldrtl`.
+  Fatora steps use the shorter `step_*` set because they share one background.
+- **Tabs** crossfade while the nav bar holds still; the plaque glides across and the page
+  shifts in from its tab's side. The bar tucks away when reading down, returns on the way up.
+- **Money** rolls to its new value (`Motion.rollMoney`), always as `$1,234.56`.
+- **Loading** is a breathing flat `SkeletonView` in the shape of the content, not a spinner.
+- **Card carousel** snaps, tilts with the drag, and its dots track the scroll position.
+- **Dialogs** use `SheetAnimation`: rise in, drop out faster.
+- Uses framework animators only, so the system "remove animations" setting is honoured.
+
+Data on Home and History comes from live listeners. Do not poll: it redraws idle screens.
+
+## Bridge scene
+
+`common/BridgeSceneView` draws the Deir ez-Zor suspension bridge from the logo as a flat
+plaque; colours come from `scene*` attributes. It is the brand's one illustration: a light
+poster on the Home banner, oxblood behind the portrait on Profile. `pan` moves it one span
+per banner page. It is cached as a hardware layer; keep it that way or Home scrolling drops
+frames. Banner messages live in `MainPage.bannerPages()`.
+
+## Unlocking
+
+PIN always works. Fingerprint (`security/FingerprintUnlock`) is opt-in: offered once after a
+correct PIN, on the Home banner, and in Profile. It opens a hardware-sealed value, so it
+resets when a finger is added to the phone, on log out, and is blocked during PIN lockout.
 
 ## Coverage status (this build)
 
 - **System-level (all screens, via tokens):** porcelain ground, oxblood/petrol plaques,
   keylines, brass accents, condensed type, light status bar. Verified on onboarding, login,
   signup.
-- **Hand-committed:** Home nameplate + promo carousel (`homeCards` DB node); Profile as a
-  bank-membership card with embossed account number; Send money (oxblood balance plaque +
-  amount hero); Receive (oxblood QR plaque with scannable white tile + brass copy pills);
+- **Hand-committed:** Home nameplate + promo carousel (`homeCards` DB node); three
+  colour action tiles; Profile (portrait on the bridge, fingerprint switch, contact rows);
+  Send money (amount typed on the oxblood plaque, live recipient name, review sheet before
+  sending); Receive (petrol `TicketLayout` with QR and a tear-off stub, tap to copy);
   PIN page as enamel keypad discs; onboarding image keyline-framed. Transaction amounts use
   the enamel signals (green/orange).
 - **Fatora flow:** enamel throughout — landing is an oxblood hero with a category strip;
   menus carry a brass `FATORA` legend; all 9 payment forms use brass signage field labels
   (`FatoraFieldLabel`). No off-palette drawables remained.
-- **Propagated but not yet bespoke-composed:** cards, top-up, transactions history, receipt
-  (`show-transaction` still uses hardcoded *emerald* drawables `back_plp` / `@color/check`).
-  Next build.
+- **Cards:** real artwork leads (`CardCatalog.showArt`), in a snapping carousel. A card turns over
+  in place (`FlipCardView`, one 520 ms turn that swaps faces at 87 degrees) to show its details.
+- **Send and receipt:** sending opens the receipt itself, not a pop-up. The receipt is an oxblood
+  ticket with a tear line and the transaction number.
+- **Bills:** four colour plaques (petrol, oxblood, brass, porcelain) lead to short forms that share
+  `BillFormFragment` and `select_tile`.
+- **Add money:** opens at once and says so when the payment server can't be reached.
+- **Sheets:** every bottom sheet goes through `common/Sheets.openSheet` and `EnamelSheet`, edge to edge.
+- **Codes:** PIN and one-time codes share the same dots; keypads stay left to right in Arabic.
+- **Onboarding, sign-in, scanner:** same plaques, bridge scene and keylines.
+- **Website:** `D:/BankALDeir-website` uses these colours in 3D. Scrolling crosses the bridge and each
+  stop changes the colour field with a hard moving edge, never a blend.
 - **Asset to replace:** onboarding photos (`onbording1–3.png`) are dark product mockups;
   redraw as flat enamel illustrations for full coherence.

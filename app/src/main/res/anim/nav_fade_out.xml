@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<alpha xmlns:android="http://schemas.android.com/apk/res/android"
-    android:duration="200"
-    android:fromAlpha="1.0"
-    android:toAlpha="0.0"
-    android:interpolator="@android:interpolator/accelerate_quad" />
+<!-- Tab switch: the old tab holds still underneath, so the shared nav bar never blinks. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="260"
+    android:interpolator="@interpolator/emphasized">
+    <alpha
+        android:fromAlpha="1"
+        android:toAlpha="1" />
+</set>

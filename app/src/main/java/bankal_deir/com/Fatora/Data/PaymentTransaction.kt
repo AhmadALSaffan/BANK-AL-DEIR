@@ -22,4 +22,4 @@ data class PaymentTransaction(
     var studentNumber: String = "",  // For university payments
     var reason: String = "",   // Transfer reason (send money)
     var notes: String = ""     // Optional note (send money)
-)
+) : java.io.Serializable

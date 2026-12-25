@@ -1,82 +1,124 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground"
-    android:layoutAnimation="@anim/fatora_layout_anim"
-    android:orientation="vertical"
-    android:paddingHorizontal="24dp"
-    android:paddingTop="32dp">
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:letterSpacing="0.15"
-        android:text="FATORA"
-        android:textColor="?attr/colorPrimary"
-        android:textSize="11sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Mobile"
-        android:textAppearance="?attr/textAppearanceHeadlineSmall"
-        android:textColor="?attr/colorOnSurface" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:layout_marginBottom="24dp"
-        android:text="Pay a bill or top up your line."
-        android:textAppearance="?attr/textAppearanceBodyMedium"
-        android:textColor="?attr/colorOnSurfaceVariant" />
+    android:background="?android:attr/colorBackground">
 
     <LinearLayout
-        android:id="@+id/cardPayBill"
-        style="@style/FatoraMenuCard">
-
-        <ImageView
-            style="@style/FatoraMenuIcon"
-            android:src="@drawable/ic_bill"
-            app:tint="?attr/colorPrimary" />
-
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layoutAnimation="@anim/fatora_layout_anim"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="28dp"
+        android:orientation="vertical">
+        <!-- Same colour as the tile that opened it -->
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/tile_brass"
+            android:gravity="center_vertical"
+            android:minHeight="116dp"
+            android:padding="20dp"
+            android:orientation="horizontal">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityHeading="true"
+                    android:text="Mobile"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/enamel_ink"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Bill or top-up?"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/enamel_ink"
+                    android:textSize="16sp" />
+            </LinearLayout>
 
-            <TextView style="@style/FatoraTitle" android:text="Pay bill" />
-            <TextView style="@style/FatoraSub" android:text="Settle your monthly mobile bill" />
+            <ImageView
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="12dp"
+                android:src="@drawable/ic_mobile"
+                app:tint="@color/enamel_ink"
+                android:contentDescription="@null" />
         </LinearLayout>
 
-        <ImageView style="@style/CardOptionChevron" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/cardRefillBalance"
-        style="@style/FatoraMenuCard">
-
-        <ImageView
-            style="@style/FatoraMenuIcon"
-            android:src="@drawable/ic_refill"
-            app:tint="?attr/colorPrimary" />
-
         <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:id="@+id/cardPayBill"
+            style="@style/FatoraMenuCard"
+            android:orientation="horizontal">
+            <ImageView
+                style="@style/FatoraMenuIcon"
+                android:src="@drawable/ic_bill"
+                app:tint="?attr/colorPrimary"
+                android:contentDescription="@null" />
 
-            <TextView style="@style/FatoraTitle" android:text="Refill balance" />
-            <TextView style="@style/FatoraSub" android:text="Top up credit instantly" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    style="@style/FatoraTitle"
+                    android:layout_width="match_parent"
+                    android:text="Pay a bill"
+                    android:textAlignment="viewStart" />
+                <TextView
+                    style="@style/FatoraSub"
+                    android:layout_width="match_parent"
+                    android:text="Your monthly line"
+                    android:textAlignment="viewStart" />
+            </LinearLayout>
+
+            <ImageView
+                style="@style/CardOptionChevron"
+                android:contentDescription="@null" />
         </LinearLayout>
 
-        <ImageView style="@style/CardOptionChevron" />
-    </LinearLayout>
+        <LinearLayout
+            android:id="@+id/cardRefillBalance"
+            style="@style/FatoraMenuCard"
+            android:orientation="horizontal">
+            <ImageView
+                style="@style/FatoraMenuIcon"
+                android:src="@drawable/ic_refill"
+                app:tint="?attr/colorPrimary"
+                android:contentDescription="@null" />
 
-</LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    style="@style/FatoraTitle"
+                    android:layout_width="match_parent"
+                    android:text="Top up"
+                    android:textAlignment="viewStart" />
+                <TextView
+                    style="@style/FatoraSub"
+                    android:layout_width="match_parent"
+                    android:text="Add credit to any line"
+                    android:textAlignment="viewStart" />
+            </LinearLayout>
+
+            <ImageView
+                style="@style/CardOptionChevron"
+                android:contentDescription="@null" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

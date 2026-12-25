@@ -26,6 +26,7 @@
             android:visibility="gone" />
 
         <View
+            android:id="@+id/adScrim"
             android:layout_width="match_parent"
             android:layout_height="88dp"
             android:layout_gravity="top"

@@ -4,6 +4,11 @@ import bankal_deir.com.R
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import com.journeyapps.barcodescanner.Size
+import bankal_deir.com.common.padForBarsAndKeyboard
+import androidx.activity.enableEdgeToEdge
+import android.view.View
+import android.content.pm.PackageManager
 import android.view.KeyEvent
 import android.widget.Button
 import androidx.appcompat.app.AppCompatActivity
@@ -17,19 +22,32 @@ class CustomCaptureActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_custom_scanner)
 
         barcodeView = findViewById(R.id.barcode_scanner)
         barcodeView.cameraSettings.focusMode = CameraSettings.FocusMode.CONTINUOUS
 
-        // ✅ Pass the correct intent from ScanOptions
         capture = CaptureManager(this, barcodeView)
         capture.initializeFromIntent(intent, savedInstanceState)
         capture.decode()
 
-        findViewById<Button>(R.id.btn_cancel).setOnClickListener {
+        // Scan exactly what the frame shows.
+        val side = (resources.displayMetrics.run { minOf(widthPixels, heightPixels) } * CustomViewfinderView.SHARE).toInt()
+        barcodeView.barcodeView.framingRectSize = Size(side, side)
+
+        padForBarsAndKeyboard(findViewById(R.id.scanControls))
+        findViewById<View>(R.id.btn_cancel).setOnClickListener {
             setResult(RESULT_CANCELED)
             finish()
+        }
+        val torch = findViewById<Button>(R.id.btnTorch)
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH)) torch.visibility = View.GONE
+        var lit = false
+        torch.setOnClickListener {
+            lit = !lit
+            if (lit) barcodeView.setTorchOn() else barcodeView.setTorchOff()
+            torch.text = if (lit) "Light off" else "Light"
         }
     }
 

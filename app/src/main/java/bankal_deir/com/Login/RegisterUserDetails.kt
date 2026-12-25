@@ -1,116 +1,90 @@
 package bankal_deir.com.Login
 
-import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
+import android.util.Log
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.activity.viewModels
+import androidx.core.widget.doAfterTextChanged
+import bankal_deir.com.Login.repository.AuthRepository
 import bankal_deir.com.Login.viewmodel.LoginViewModel
 import bankal_deir.com.Login.viewmodel.LoginViewModelFactory
-import bankal_deir.com.Login.repository.AuthRepository
-import bankal_deir.com.R
+import bankal_deir.com.common.padForBarsAndKeyboard
+import bankal_deir.com.common.say
 import bankal_deir.com.databinding.ActivityRegisterUserDetailsBinding
-import bankal_deir.com.pinPage.PinPage
-import bankal_deir.com.pinPage.createPinCode
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
-import kotlin.getValue
 
+/** The first time someone signs in by phone, the bank only knows their number. */
 class RegisterUserDetails : AppCompatActivity() {
     private lateinit var binding: ActivityRegisterUserDetailsBinding
-    private var firebaseUserId: String? = null
-    private var phoneNumber: String? = null
-    private val viewModel: LoginViewModel by viewModels {
-        LoginViewModelFactory(AuthRepository())
-    }
-    private val currentUser = FirebaseAuth.getInstance().currentUser
-    private val currentId = currentUser?.uid
+    private val viewModel: LoginViewModel by viewModels { LoginViewModelFactory(AuthRepository()) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         binding = ActivityRegisterUserDetailsBinding.inflate(layoutInflater)
-        val uId = FirebaseAuth.getInstance().currentUser!!.uid
+        hideSystemBars()
         setContentView(binding.root)
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
-            val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime())
-            val systemBarsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+        padForBarsAndKeyboard(binding.root)
 
-            v.setPadding(
-                systemBarsInsets.left,
-                systemBarsInsets.top,
-                systemBarsInsets.right,
-                imeInsets.bottom
-            )
-            insets
+        listOf(binding.edtFirstName, binding.edtLastName, binding.edtEmailPhone).forEach {
+            it.doAfterTextChanged { binding.registerError.say(null) }
         }
-        firebaseUserId = FirebaseAuth.getInstance().currentUser?.uid
-        phoneNumber = intent.getStringExtra("phoneNumber")
-
-        setupUI()
+        binding.checkBox.setOnCheckedChangeListener { _, _ -> binding.registerError.say(null) }
+        binding.btnSaveDetails.setOnClickListener { save() }
     }
 
-    private fun setupUI() {
-        binding.btnSaveDetails.setOnClickListener {
-            val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return@setOnClickListener
-            val firstName = binding.edtFirstNamePhone.text.toString().trim()
-            val lastName = binding.edtLastNamePhone.text.toString().trim()
-            val email = binding.edtEmailPhone.text.toString().trim()
-            val phone = intent.getStringExtra("phoneNumber") ?: ""
-            val check = binding.checkBox
-
-            if (firstName.isEmpty() || lastName.isEmpty() || email.isEmpty()) {
-                Toast.makeText(this, "Please fill all fields", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            if (!check.isChecked) {
-                Toast.makeText(this, "Please agree with the terms and conditions", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            viewModel.doesUserExist(userId).observe(this) { result ->
-                if (result.isSuccess && result.getOrNull() == true) { navigateToPinCode() }
-            }
-
-            viewModel.saveUserProfile(userId, firstName, lastName, email).observe(this) { result ->
-                result.onSuccess {
-                    FirebaseDatabase.getInstance().getReference("users")
-                        .child(userId)
-                        .child("phoneNumber")
-                        .setValue(phone)
-
-                    Toast.makeText(this, "Profile saved successfully!", Toast.LENGTH_SHORT).show()
-                    navigateToCreatePinCode()
-                }
-                result.onFailure { e ->
-                    Toast.makeText(this, "Failed to save profile: ${e.message}", Toast.LENGTH_LONG).show()
+    private fun save() {
+        val uid = FirebaseAuth.getInstance().uid ?: return
+        val first = binding.edtFirstName.text.toString().trim()
+        val last = binding.edtLastName.text.toString().trim()
+        val email = binding.edtEmailPhone.text.toString().trim()
+        val error = binding.registerError
+        when {
+            first.isEmpty() -> return error.say("Enter your first name.", binding.edtFirstName)
+            last.isEmpty() -> return error.say("Enter your last name.", binding.edtLastName)
+            !looksLikeEmail(email) -> return error.say("Enter your email.", binding.edtEmailPhone)
+            !binding.checkBox.isChecked -> return error.say("Agree to the terms first.", binding.checkBox)
+        }
+        busy(true)
+        val user = FirebaseDatabase.getInstance().getReference("users").child(uid)
+        user.get().addOnFailureListener(::failed).addOnSuccessListener { existing ->
+            // Saving again would replace the account, and its wallet, with an empty one.
+            if (existing.exists()) return@addOnSuccessListener openAfterSignIn(onFailed = ::failed)
+            viewModel.saveUserProfile(uid, first, last, email).observe(this) { result ->
+                result.onFailure(::failed).onSuccess {
+                    user.child("phoneNumber").setValue(intent.getStringExtra("phoneNumber").orEmpty())
+                        .addOnCompleteListener { openAfterSignIn(onFailed = ::failed) }
                 }
             }
         }
     }
 
-    private fun navigateToCreatePinCode() {
-        val intent = Intent(this, bankal_deir.com.pinPage.createPinCode::class.java)
-        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-        startActivity(intent)
-        finish()
+    private fun failed(error: Throwable) {
+        Log.e("Register", "Account was not saved", error)
+        failed(signInProblem(error))
     }
 
-    fun navigateToPinCode() {
-        val userId = FirebaseAuth.getInstance().currentUser?.uid
-        if (userId != null) {
-            FirebaseDatabase.getInstance().getReference("users")
-                .child(userId).child("pin").get()
-                .addOnSuccessListener { snapshot ->
-                    val target = if (snapshot.exists())
-                        PinPage::class.java else createPinCode::class.java
-                    val intent = Intent(this, target)
-                    intent.flags =
-                        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                    startActivity(intent)
-                    finish()
-                }
+    private fun failed(message: String) {
+        if (isDestroyed) return
+        busy(false)
+        binding.registerError.say(message)
+    }
+
+    private fun busy(yes: Boolean) {
+        binding.btnSaveDetails.isEnabled = !yes
+        binding.btnSaveDetails.text = if (yes) "Opening…" else "Open my account"
+    }
+
+    private fun hideSystemBars() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.navigationBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
     }
 }

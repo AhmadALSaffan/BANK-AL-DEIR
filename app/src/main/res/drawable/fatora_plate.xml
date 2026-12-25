@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Oxblood plate behind the white Fatora wordmark, which vanishes on porcelain. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/enamel_oxblood" />
+    <stroke android:width="1.5dp" android:color="@color/enamel_keyline" />
+    <corners android:radius="12dp" />
+</shape>

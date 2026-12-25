@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Back: the page beneath drifts forward into place. Mirrored for RTL. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="360"
+    android:interpolator="@interpolator/page_slide">
+    <translate
+        android:fromXDelta="24%"
+        android:toXDelta="0" />
+    <alpha
+        android:fromAlpha="0.55"
+        android:toAlpha="1" />
+</set>

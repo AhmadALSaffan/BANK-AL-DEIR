@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/enamel_oxblood" />
+    <!-- Bar corner (30dp) minus the 6dp inset, so the two curves stay parallel. -->
+    <corners android:radius="24dp" />
 </shape>
