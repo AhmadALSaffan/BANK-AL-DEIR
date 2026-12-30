@@ -90,6 +90,13 @@
 - 🎨 **Material Design UI** — Clean, intuitive, and modern interface
 
 ---
+## A bug I found while testing
+
+**Steps:** send money to your own account number.
+**Expected:** the app refuses the transfer, and the balance stays the same.
+**Actual:** the balance went up.
+**Cause:** the app never checked whether the sender and the receiver were the same.
+**Fix:** the app now compares the two wallets and shows "That's your own account."
 
 ## Tech Stack
 
